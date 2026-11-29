@@ -131,11 +131,19 @@ En plus de la checklist générique (voir le `CLAUDE.md` global) :
   plusieurs tests ; corrigé en `ligne` partout. À éviter dès l'écriture,
   pas seulement à la correction : ni `l`, ni `I`, ni `O` comme nom de
   variable, même court-vécu (lambda, compréhension de liste).
-- **`config/` vide fait échouer `pyinstaller fletchscore.spec` en CI.**
-  Git ne suit pas les dossiers vides -- un dossier référencé dans les
-  `datas` du spec doit toujours contenir au moins un fichier suivi par
-  git (voir `config/README.md`), sinon il n'existe simplement pas une
-  fois le dépôt cloné sur le runner.
+- **Layout PyInstaller `_internal/` (défaut de PyInstaller 6).**
+  L'archive n'expose que l'exécutable et `_internal/`. Les pages `web/`
+  se lisent via `sys._MEIPASS` (`dossier_web()` dans `api/competiteur.py`) ;
+  la base `fletchscore.db` et `config/` sont relatifs au dossier courant
+  (créés à l'usage, tous les écrivains font `mkdir(parents=True)`).
+  Jusqu'à v0.4.2 le spec forçait `contents_directory="."` (layout plat,
+  des dizaines d'entrées à côté de l'exe) -- ne pas y revenir sans adapter
+  `dossier_web()` (issue #53).
+- **`config/` n'est plus embarqué par `fletchscore.spec`** (issue #53) :
+  `config/README.md` n'est qu'un marqueur pour que git suive le dossier
+  (gitignoré pour le reste -- secrets inclus). Ne jamais embarquer ce dossier
+  entier : un `config/` local de développeur peut contenir `auth.toml` ou
+  `cle_secrete.txt`, qui partiraient dans l'archive.
 - **Le job `test` de la CI ne faisait jamais `pip install` du paquet.**
   Il enchaînait `checkout` → `setup-python` → `python -m unittest
   discover` directement -- ça passait par accident tant que les tests ne

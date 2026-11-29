@@ -178,6 +178,20 @@ jobs:
           pwd
           ls -R dist
 
+      - name: Vérifier la disposition de l'archive (exécutable + _internal/ seulement)
+        shell: bash
+        run: |
+          cd dist/FletchScore
+          echo "Racine : $(ls -A | tr '\n' ' ')"
+          extra=$(ls -A | grep -v -E '^(FletchScore|FletchScore\.exe|_internal)$' || true)
+          if [ -n "$extra" ]; then
+            echo "ÉCHEC : fichiers inattendus à la racine (layout à plat ?) :"
+            echo "$extra"
+            exit 1
+          fi
+          test -f _internal/web/logo.png || { echo "ÉCHEC : _internal/web/logo.png introuvable"; exit 1; }
+          echo "OK -- disposition conforme."
+
       - name: Test minimal -- l'exécutable répond à --version (Linux)
         if: runner.os != 'Windows'
         shell: bash

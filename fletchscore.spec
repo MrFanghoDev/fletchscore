@@ -5,10 +5,9 @@
 #   pyinstaller fletchscore.spec
 #
 # Produit dist/FletchScore/ (mode --onedir : un dossier, pas un seul .exe) --
-# démarrage quasi instantané, et surtout web/ et config/ restent des
-# fichiers normaux, éditables à côté de l'exécutable (réglages TOML,
-# éventuels assets de club...), pas enfouis dans une archive à extraire à
-# chaque lancement comme le ferait --onefile. Repris tel quel du choix
+# démarrage quasi instantané, et surtout les fichiers restent des fichiers
+# normaux (pas enfouis dans une archive à extraire à chaque lancement comme
+# le ferait --onefile) : l'exécutable à la racine, le reste dans _internal/. Repris tel quel du choix
 # FletchTime -- voir fletchtime.spec / CLAUDE.md.
 #
 # Les données propres à un club (logo...) ne sont PAS embarquées ici :
@@ -33,7 +32,6 @@ a = Analysis(
     binaries=[],
     datas=[
         (str(project_root / "src" / "fletchscore" / "web"), "web"),
-        (str(project_root / "config"), "config"),
         # customtkinter embarque ses thèmes (.json) et polices (.otf) comme
         # données de paquet -- PyInstaller ne les détecte pas tout seul,
         # d'où ce collect_data_files explicite (piège documenté par le
@@ -65,14 +63,11 @@ exe = EXE(
     # pour être visible.
     console=True,
     upx=False,
-    # Depuis PyInstaller 6.0, un build --onedir place par défaut tout son
-    # contenu (hors l'exécutable lui-même) dans un sous-dossier _internal/,
-    # au lieu de le mettre directement à côté de l'exe comme avant. Notre
-    # code suppose le layout historique (web/ et config/ directement à
-    # côté de l'exe) -- sans ce paramètre, le serveur ne trouve pas les
-    # pages de l'appli une fois empaqueté. "." restaure l'ancien
-    # comportement -- même piège que FletchTime, déjà documenté.
-    contents_directory=".",
+    # Layout par défaut de PyInstaller 6 (contents_directory="_internal") :
+    # DLL, bibliothèques et pages embarquées vont dans _internal/, et
+    # l'archive n'expose que l'exécutable à la racine. dossier_web() lit les
+    # pages dans sys._MEIPASS ; la base et config/ sont relatives au dossier
+    # courant (créés à l'usage). Ne pas remettre "." sans adapter le code.
     # Icône générée depuis branding/logo.png (recadré depuis un PNG haute
     # résolution fourni par l'utilisateur, 968x703 -- contient un vrai
     # 256x256, contrairement à la première version générée depuis le JPG

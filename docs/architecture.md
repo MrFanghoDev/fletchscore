@@ -68,11 +68,12 @@ directement sur le code.
   même `clubs.csv` d'une session à l'autre ne doit pas être bloquant.
   (`io/import_csv.py`)
 
-- **`fletchscore.spec` a besoin que `config/` existe dans git.** PyInstaller
-  échoue si le dossier de données qu'on lui demande d'embarquer est
-  absent du checkout -- or git ne suit pas les dossiers vides. D'où
-  `config/README.md`, qui n'a d'autre rôle que de garder ce dossier
-  suivi par git (voir le commentaire dans le fichier lui-même).
+- **`config/` n'est pas embarqué par `fletchscore.spec`.** Il l'était
+  avant l'issue #53 (d'où `config/README.md`, qui gardait le dossier suivi
+  par git pour que PyInstaller le trouve en CI). Désormais `config/` est
+  créé à l'usage, relatif au dossier courant ; embarquer le dossier entier
+  ferait partir dans l'archive les secrets d'un `config/` local
+  (`auth.toml`, `cle_secrete.txt`).
 
 - **`scoring/` reçoit des objets déjà chargés, jamais une connexion DB.**
   `classement_par_categorie()` prend une liste de `(Competiteur,

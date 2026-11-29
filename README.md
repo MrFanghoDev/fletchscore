@@ -58,7 +58,17 @@ d'installation de Python nécessaire) : télécharge l'archive
 correspondant à ton système (`FletchScore-<version>-windows.zip` ou
 `FletchScore-<version>-linux.tar.gz`), décompresse-la, lance
 `fletchscore` (ou `fletchscore.exe` sous Windows) depuis le dossier
-extrait.
+extrait. L'archive ne contient que l'exécutable et un dossier `_internal/`
+(le programme lui-même : ne pas y toucher) ; la base `fletchscore.db` et le
+dossier `config/` sont créés à l'usage dans le dossier depuis lequel tu
+lances le programme (donc à côté de l'exécutable si tu double-cliques dessus).
+
+**Mise à jour** : décompresse la nouvelle version dans un dossier neuf,
+puis recopie-y `fletchscore.db` et `config/` de l'ancienne. (Jusqu'à la
+v0.4.2, l'archive posait tous les fichiers du programme à plat à côté de
+l'exécutable : en décompressant par-dessus une ancienne installation, les
+anciens fichiers restent en place sans gêner, mais un dossier neuf est plus
+propre.)
 
 Chaque Release inclut aussi `FletchScore-<version>-docs.tar.gz` : la
 documentation technique (Sphinx) telle qu'elle était pour ce tag précis

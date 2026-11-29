@@ -1,9 +1,9 @@
 """Résolution du dossier ``web/`` -- en source comme empaqueté par PyInstaller.
 
-Régression : en mode gelé (``contents_directory="."`` dans
-``fletchscore.spec``), ``Path(__file__).parent.parent / "web"`` pointait
-vers ``<exe>/fletchscore/web/`` alors que ``web/`` est livré directement
-à côté de l'exécutable -- la fenêtre ne s'ouvrait pas (logo introuvable).
+Régression : en mode gelé, ``Path(__file__).parent.parent / "web"`` pointait
+vers ``<exe>/fletchscore/web/`` alors que les pages sont embarquées à part
+(``sys._MEIPASS``, soit ``<exe>/_internal/``) -- la fenêtre ne s'ouvrait
+pas (logo introuvable).
 """
 
 from __future__ import annotations
@@ -20,13 +20,13 @@ class TestDossierWeb(unittest.TestCase):
     def test_depuis_les_sources_contient_le_logo(self) -> None:
         self.assertTrue((dossier_web() / "logo.png").is_file())
 
-    def test_gele_pointe_a_cote_de_l_executable(self) -> None:
-        exe = Path("/opt/FletchScore/FletchScore.exe")
+    def test_gele_pointe_dans_le_contenu_embarque(self) -> None:
+        embarque = Path("/opt/FletchScore/_internal")
         with (
             mock.patch.object(sys, "frozen", True, create=True),
-            mock.patch.object(sys, "executable", str(exe)),
+            mock.patch.object(sys, "_MEIPASS", str(embarque), create=True),
         ):
-            self.assertEqual(dossier_web(), exe.resolve().parent / "web")
+            self.assertEqual(dossier_web(), embarque / "web")
 
 
 if __name__ == "__main__":

@@ -64,15 +64,14 @@ THEMES_DISPONIBLES = ("dark", "light", "system")
 def dossier_web() -> Path:
     """Dossier des pages/assets statiques de l'application elle-même.
 
-    Empaqueté par PyInstaller (``contents_directory="."`` dans
-    ``fletchscore.spec``), ``__file__`` vaut
-    ``<dossier de l'exe>/fletchscore/api/competiteur.pyc`` : remonter de
-    deux niveaux chercherait ``web/`` dans ``<exe>/fletchscore/web/``,
-    alors que le spec le place directement à côté de l'exe. D'où le
-    traitement à part du mode gelé.
+    Empaqueté par PyInstaller (layout ``_internal/`` par défaut), ``__file__``
+    vaut ``<exe>/_internal/fletchscore/api/competiteur.pyc`` : remonter de
+    deux niveaux chercherait ``web/`` dans ``fletchscore/web/``, alors que
+    le spec l'embarque à la racine du contenu (``sys._MEIPASS``, soit
+    ``<exe>/_internal/web/``). D'où le traitement à part du mode gelé.
     """
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent / "web"
+        return Path(sys._MEIPASS) / "web"  # type: ignore[attr-defined]
     # fletchscore/api/competiteur.py -> fletchscore/ -> web/
     return Path(__file__).resolve().parent.parent / "web"
 
