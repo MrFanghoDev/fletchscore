@@ -22,7 +22,8 @@ from unittest import mock
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import Select
+from selenium.webdriver.support.expected_conditions import staleness_of
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from fletchscore import securite, services
 from fletchscore.api.competiteur import creer_serveur
@@ -88,7 +89,10 @@ class TestVueCompetiteur(unittest.TestCase):
         formulaire = self.chrome.find_element(By.ID, champ).find_element(
             By.XPATH, "./ancestor::form"
         )
+        ancienne_page = self.chrome.find_element(By.TAG_NAME, "html")
         formulaire.find_element(By.CSS_SELECTOR, "button").click()
+        # Le clic peut rendre la main avant la réponse du serveur.
+        WebDriverWait(self.chrome, 10).until(staleness_of(ancienne_page))
         return self._texte()
 
     def _se_connecter(self, ident: str) -> None:
@@ -102,7 +106,7 @@ class TestVueCompetiteur(unittest.TestCase):
         self.assertNotIn("264", self._aller(f"/epreuve/{self.epreuve.id}"))
         self.chrome.find_element(By.ID, "total").send_keys("264")
         self.chrome.find_element(By.ID, "nombre_x").send_keys("9")
-        self._envoyer("total")
+        self.assertIn("Proposition envoyée", self._envoyer("total"))
         [(_archer, vue)] = services.lister_propositions_en_attente(self.conn, self.epreuve.id)
         services.valider_score_propose(self.conn, vue.inscription_id, vue)
         self._aller(f"/epreuve/{self.epreuve.id}")
