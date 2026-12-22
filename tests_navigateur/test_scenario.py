@@ -20,9 +20,9 @@ from pathlib import Path
 from unittest import mock
 
 from selenium import webdriver
+from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from fletchscore import securite, services
@@ -89,10 +89,15 @@ class TestVueCompetiteur(unittest.TestCase):
         formulaire = self.chrome.find_element(By.ID, champ).find_element(
             By.XPATH, "./ancestor::form"
         )
-        ancienne_page = self.chrome.find_element(By.TAG_NAME, "html")
+        self.chrome.execute_script("window.anciennePage = true")
         formulaire.find_element(By.CSS_SELECTOR, "button").click()
-        # Le clic peut rendre la main avant la réponse du serveur.
-        WebDriverWait(self.chrome, 10).until(staleness_of(ancienne_page))
+        # Le clic peut rendre la main avant la réponse du serveur. Pendant le
+        # changement de page, Chrome peut refuser la question : on la repose.
+        WebDriverWait(self.chrome, 10, ignored_exceptions=[WebDriverException]).until(
+            lambda chrome: chrome.execute_script(
+                "return !window.anciennePage && document.readyState === 'complete'"
+            )
+        )
         return self._texte()
 
     def _se_connecter(self, ident: str) -> None:
