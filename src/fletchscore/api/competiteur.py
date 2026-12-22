@@ -143,6 +143,7 @@ _TEXTES: dict[str, dict[str, str]] = {
         "fr": "Catégorie {index} / {total}",
         "en": "Category {index} / {total}",
     },
+    "actualiser": {"fr": "↻ Actualiser la page", "en": "↻ Refresh the page"},
     "retour": {"fr": "← Toutes les compétitions", "en": "← All competitions"},
     "retour_competition": {"fr": "← Retour à la compétition", "en": "← Back to competition"},
     "retour_epreuve": {"fr": "← Retour à l'épreuve", "en": "← Back to event"},
@@ -270,11 +271,15 @@ _TEXTES: dict[str, dict[str, str]] = {
     "aide_s2_text": {
         "fr": "Chaque épreuve a son propre classement, mis à jour "
         "automatiquement toutes les 15 secondes tant que la page reste "
-        "ouverte. La compétition dans son ensemble a aussi un "
+        "ouverte. Si la page contient un formulaire, elle ne se recharge "
+        "pas, pour ne pas effacer ta saisie : utilise « Actualiser la "
+        "page », tout en bas. La compétition dans son ensemble a aussi un "
         "classement global (une colonne par épreuve, un total cumulé), "
         "accessible depuis l'accueil ou la page de la compétition.",
         "en": "Each event has its own rankings, refreshed automatically "
-        "every 15 seconds while the page stays open. The competition as "
+        "every 15 seconds while the page stays open. If the page has a "
+        "form, it does not reload, so that your input is not lost: use "
+        '"Refresh the page", at the very bottom. The competition as '
         "a whole also has an overall ranking (one column per event, a "
         "cumulative total), reachable from the home page or the "
         "competition's page.",
@@ -477,6 +482,11 @@ def _mise_en_page(
     chemin_retour: str = "/",
     rafraichir: bool = True,
 ) -> str:
+    if rafraichir and "<form" in corps:
+        # Se recharger effacerait ce que l'archer est en train de taper
+        # (issue #55) : un lien prend le relais.
+        rafraichir = False
+        corps += f'<p><a href="{chemin_retour}">{_t("actualiser", lang)}</a></p>'
     meta_refresh = (
         f'<meta http-equiv="refresh" content="{RAFRAICHISSEMENT_SECONDES}">' if rafraichir else ""
     )

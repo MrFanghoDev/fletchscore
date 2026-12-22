@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import tempfile
 import threading
+import time
 import unittest
 from datetime import date
 from pathlib import Path
@@ -26,6 +27,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from fletchscore import securite, services
+from fletchscore.api import competiteur
 from fletchscore.api.competiteur import creer_serveur
 from fletchscore.models import Sexe
 from fletchscore.storage import db
@@ -135,6 +137,22 @@ class TestVueCompetiteur(unittest.TestCase):
         self._aller("/mes-donnees")
         self.assertEqual(self.chrome.current_url, f"{self.adresse}/")
         self.assertTrue(self.chrome.find_element(By.ID, "code").is_displayed())
+
+    def test_une_saisie_en_cours_n_est_pas_effacee(self) -> None:
+        with mock.patch.object(competiteur, "RAFRAICHISSEMENT_SECONDES", 1):
+            self._aller("/")
+            self._taper_puis_attendre("code", "ABC")
+            self._se_connecter("ANNE")
+            self._aller(f"/epreuve/{self.epreuve.id}")
+            self._taper_puis_attendre("total", "26")
+            self._aller(f"/competition/{self.compet.id}")
+            self._taper_puis_attendre("division", "Vétéran", "veteran")
+
+    def _taper_puis_attendre(self, champ: str, texte: str, valeur: str | None = None) -> None:
+        self.chrome.find_element(By.ID, champ).send_keys(texte)
+        time.sleep(2)  # deux fois le délai de rechargement
+        actuelle = self.chrome.find_element(By.ID, champ).get_attribute("value")
+        self.assertEqual(actuelle, valeur or texte)
 
     def test_pages_sans_debordement_sur_telephone(self) -> None:
         for page in (
