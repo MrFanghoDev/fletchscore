@@ -2537,16 +2537,16 @@ class TestListerMessagesEnvoyes(ServiceTestCase):
 
 class TestSignerIdentiteCompetiteur(TokenTestCase):
     def test_verifie_une_signature_valide(self):
-        cookie = services.signer_identite_competiteur("FR-1", "comp-1")
-        self.assertEqual(services.verifier_identite_signee(cookie), ("FR-1", "comp-1"))
+        cookie = services.signer_identite_competiteur("FR-1", "comp-1", "ABC234")
+        self.assertEqual(services.verifier_identite_signee(cookie), ("FR-1", "comp-1", "ABC234"))
 
     def test_cookie_avec_id_modifie_refuse(self):
-        cookie = services.signer_identite_competiteur("FR-1", "comp-1")
+        cookie = services.signer_identite_competiteur("FR-1", "comp-1", "ABC234")
         cookie_falsifie = cookie.replace("FR-1", "FR-2", 1)  # id changé, signature intacte
         self.assertIsNone(services.verifier_identite_signee(cookie_falsifie))
 
     def test_cookie_avec_competition_modifiee_refuse(self):
-        cookie = services.signer_identite_competiteur("FR-1", "comp-1")
+        cookie = services.signer_identite_competiteur("FR-1", "comp-1", "ABC234")
         cookie_falsifie = cookie.replace("comp-1", "comp-2", 1)
         self.assertIsNone(services.verifier_identite_signee(cookie_falsifie))
 
@@ -2557,8 +2557,8 @@ class TestSignerIdentiteCompetiteur(TokenTestCase):
         self.assertIsNone(services.verifier_identite_signee(""))
 
     def test_deux_ids_differents_donnent_des_signatures_differentes(self):
-        cookie1 = services.signer_identite_competiteur("FR-1", "comp-1")
-        cookie2 = services.signer_identite_competiteur("FR-2", "comp-1")
+        cookie1 = services.signer_identite_competiteur("FR-1", "comp-1", "ABC234")
+        cookie2 = services.signer_identite_competiteur("FR-2", "comp-1", "ABC234")
         self.assertNotEqual(cookie1, cookie2)
 
 

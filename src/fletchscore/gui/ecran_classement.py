@@ -20,7 +20,8 @@ from fletchscore.io.export.excel import (
     exporter_classement_excel,
     exporter_classement_global_excel,
 )
-from fletchscore.scoring import podium_par_categorie
+from fletchscore.models import MethodeDepartage
+from fletchscore.scoring import podium_par_categorie, rang_affiche
 from fletchscore.services import ErreurMetier, libelle_epreuve
 from fletchscore.storage import db
 
@@ -326,6 +327,84 @@ class EcranClassement(ctk.CTkFrame):
         exporter_classement_global_pdf(epreuves, classement, chemin, titre=competition.nom)
         self._afficher_info_export_global(self._t("classement_global_exported", chemin=chemin))
 
+    # -- Départage d'une égalité ------------------------------------------
+
+    def _texte_rang(self, ligne) -> str:
+        """Rang, suivi de la façon dont l'organisateur a départagé."""
+        if ligne.methode_departage is None:
+            return rang_affiche(ligne.rang)
+        return f"{ligne.rang} ({self._t(f'departage_{ligne.methode_departage.value}')})"
+
+    def _bouton_departage(self, ligne, lignes: list, portee: str, ligne_grille: int) -> int:
+        """Au-dessus du premier archer d'une égalité, un bouton pour choisir
+        comment la départager. Retourne la prochaine ligne libre."""
+        groupe = [autre for autre in lignes if autre.egalite and autre.total == ligne.total]
+        if not ligne.egalite or groupe[0] is not ligne:
+            return ligne_grille
+        ctk.CTkButton(
+            self.zone_classement,
+            text=self._t("departage_bouton", n=len(groupe), total=ligne.total),
+            height=24,
+            fg_color="gray40",
+            command=lambda: self._departager(groupe, portee),
+        ).grid(row=ligne_grille, column=0, columnspan=4, sticky="w", padx=15, pady=(6, 0))
+        return ligne_grille + 1
+
+    def _departager(self, groupe: list, portee: str) -> None:
+        dialogue = ctk.CTkToplevel(self)
+        dialogue.title(self._t("departage_titre"))
+        dialogue.geometry(f"460x{250 + 38 * len(groupe)}")
+        ctk.CTkLabel(dialogue, text=self._t("departage_aide"), wraplength=420, justify="left").pack(
+            padx=20, pady=(15, 10)
+        )
+
+        methodes = {
+            self._t("departage_defaut"): None,
+            self._t("departage_choix_barrage"): MethodeDepartage.BARRAGE,
+            self._t("departage_choix_ex_aequo"): MethodeDepartage.EX_AEQUO,
+        }
+        if any(ligne.nombre_x for ligne in groupe):
+            methodes[self._t("departage_choix_x")] = MethodeDepartage.X
+        choix = ctk.CTkOptionMenu(dialogue, values=list(methodes), width=300)
+        actuelle = groupe[0].methode_departage
+        choix.set(next(texte for texte, m in methodes.items() if m == actuelle))
+        choix.pack(padx=20, pady=(0, 10))
+
+        cadre = ctk.CTkFrame(dialogue, fg_color="transparent")
+        cadre.pack(padx=20)
+        champs = {}
+        for index, ligne in enumerate(groupe):
+            archer = ligne.competiteur
+            ctk.CTkLabel(
+                cadre, text=f"{archer.prenom} {archer.nom} -- {ligne.nombre_x} X", anchor="w"
+            ).grid(row=index, column=0, sticky="w", padx=(0, 15), pady=3)
+            champ = ctk.CTkEntry(cadre, width=60, placeholder_text=self._t("departage_place"))
+            champ.grid(row=index, column=1, pady=3)
+            champs[archer.id_federal] = champ
+
+        erreur_label = ctk.CTkLabel(dialogue, text="", text_color="red", wraplength=420)
+        erreur_label.pack(padx=20, pady=(8, 0))
+
+        def appliquer() -> None:
+            methode = methodes[choix.get()]
+            places = {
+                i: int(champ.get()) if champ.get().strip().isdigit() else 0
+                for i, champ in champs.items()
+            }
+            try:
+                services.departager(self.conn, portee, list(champs), methode, places)
+            except ErreurMetier as erreur:
+                erreur_label.configure(text=str(erreur))
+                return
+            dialogue.destroy()
+            self._rafraichir_classement()
+
+        ctk.CTkButton(dialogue, text=self._t("departage_appliquer"), command=appliquer).pack(
+            pady=12
+        )
+        dialogue.transient(self)
+        dialogue.after(50, dialogue.grab_set)
+
     # -- Bascule épreuve / global ---------------------------------------------
 
     def _construire_bascule_affichage(self) -> None:
@@ -438,13 +517,16 @@ class EcranClassement(ctk.CTkFrame):
             ligne_grille += 1
 
             for ligne_classement in classement[code_categorie]:
+                ligne_grille = self._bouton_departage(
+                    ligne_classement, classement[code_categorie], epreuve.id, ligne_grille
+                )
                 competiteur = ligne_classement.competiteur
                 nom_club = noms_clubs.get(competiteur.code_club, competiteur.code_club)
                 valeurs = [
-                    str(ligne_classement.rang),
+                    self._texte_rang(ligne_classement),
                     f"{competiteur.prenom} {competiteur.nom}",
                     nom_club,
-                    str(ligne_classement.total),
+                    str(ligne_classement.total) if ligne_classement.rang else "-",
                     str(ligne_classement.nombre_x or ""),
                 ]
                 for colonne, texte in enumerate(valeurs):
@@ -515,15 +597,25 @@ class EcranClassement(ctk.CTkFrame):
             ligne_grille += 1
 
             for ligne_globale in classement[code_categorie]:
+                ligne_grille = self._bouton_departage(
+                    ligne_globale, classement[code_categorie], competition.id, ligne_grille
+                )
                 competiteur = ligne_globale.competiteur
                 nom_club = noms_clubs.get(competiteur.code_club, competiteur.code_club)
                 valeurs = (
-                    [str(ligne_globale.rang), f"{competiteur.prenom} {competiteur.nom}", nom_club]
+                    [
+                        self._texte_rang(ligne_globale),
+                        f"{competiteur.prenom} {competiteur.nom}",
+                        nom_club,
+                    ]
                     + [
                         str(ligne_globale.totaux_par_epreuve.get(epreuve.id, 0))
                         for epreuve in epreuves
                     ]
-                    + [str(ligne_globale.total_global), str(ligne_globale.nombre_x_global or "")]
+                    + [
+                        str(ligne_globale.total_global) if ligne_globale.rang else "-",
+                        str(ligne_globale.nombre_x_global or ""),
+                    ]
                 )
                 for colonne, texte in enumerate(valeurs):
                     ctk.CTkLabel(self.zone_classement, text=texte, anchor="w").grid(

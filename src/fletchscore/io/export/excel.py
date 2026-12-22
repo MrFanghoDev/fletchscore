@@ -76,7 +76,7 @@ def _ecrire_ligne_competiteur(
 ) -> None:
     competiteur = ligne_classement.competiteur
     valeurs = (
-        ligne_classement.rang,
+        ligne_classement.rang or "-",
         competiteur.id_federal,
         competiteur.nom,
         competiteur.prenom,
@@ -145,7 +145,7 @@ def _ecrire_categorie_globale(
         competiteur = ligne_classement.competiteur
         totaux = [ligne_classement.totaux_par_epreuve.get(e.id, 0) for e in epreuves]
         valeurs = (
-            ligne_classement.rang,
+            ligne_classement.rang or "-",
             competiteur.id_federal,
             competiteur.nom,
             competiteur.prenom,

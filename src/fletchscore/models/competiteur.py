@@ -48,6 +48,18 @@ def categorie_age(
     return DivisionAge.ADULT
 
 
+def divisions_au_choix(date_naissance: date, date_reference: date) -> list[DivisionAge]:
+    """Divisions entre lesquelles l'archer peut choisir pour ce tournoi
+    (règlement IFAA : le choix lui appartient, et ne l'engage pas pour les
+    suivants). Liste vide avant 55 ans : rien à choisir."""
+    plein = categorie_age(date_naissance, date_reference, categories_veteran_actives=True)
+    if plein == DivisionAge.SENIOR:
+        return [DivisionAge.ADULT, DivisionAge.VETERAN, DivisionAge.SENIOR]
+    if plein == DivisionAge.VETERAN:
+        return [DivisionAge.ADULT, DivisionAge.VETERAN]
+    return []
+
+
 @dataclass(slots=True)
 class Competiteur:
     id_federal: str
@@ -76,11 +88,18 @@ class Competiteur:
         return date_reference <= self.licence_valide_jusqu_au
 
     def code_categorie(
-        self, date_reference: date, *, categories_veteran_actives: bool = False
+        self,
+        date_reference: date,
+        *,
+        categories_veteran_actives: bool = False,
+        division: DivisionAge | None = None,
     ) -> str:
         """Code combiné sexe + division d'âge + style, ex. ``AMBB-R``
         (Adulte Homme Barebow-Recurve) -- voir la nomenclature officielle
-        dans docs/cahier-des-charges/regles-metier.rst."""
+        dans docs/cahier-des-charges/regles-metier.rst. ``division`` : choix
+        de l'archer pour ce tournoi (voir :func:`divisions_au_choix`)."""
+        if division not in divisions_au_choix(self.date_naissance, date_reference):
+            division = None  # pas (ou plus) un choix permis à cet âge
         prefixe_age = {
             DivisionAge.CUB: "C",
             DivisionAge.JUNIOR: "J",
@@ -88,5 +107,10 @@ class Competiteur:
             DivisionAge.ADULT: "A",
             DivisionAge.VETERAN: "V",
             DivisionAge.SENIOR: "S",
-        }[self.categorie_age(date_reference, categories_veteran_actives=categories_veteran_actives)]
+        }[
+            division
+            or self.categorie_age(
+                date_reference, categories_veteran_actives=categories_veteran_actives
+            )
+        ]
         return f"{prefixe_age}{self.sexe.value}{self.code_style}"

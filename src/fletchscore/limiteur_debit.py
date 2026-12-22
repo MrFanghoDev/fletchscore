@@ -12,6 +12,7 @@ pour un simple compteur éphémère.
 
 from __future__ import annotations
 
+import threading
 import time
 from collections import defaultdict, deque
 
@@ -29,6 +30,7 @@ class LimiteurDebit:
         self.max_requetes = max_requetes
         self.fenetre_secondes = fenetre_secondes
         self._horloge = horloge
+        self._verrou = threading.Lock()
         self._horodatages: dict[str, deque[float]] = defaultdict(deque)
 
     def autorise(self, cle: str) -> bool:
@@ -36,13 +38,14 @@ class LimiteurDebit:
         est autorisée -- l'enregistre aussitôt si oui, pour que l'appel
         suivant en tienne compte immédiatement."""
         maintenant = self._horloge()
-        horodatages = self._horodatages[cle]
+        with self._verrou:  # un fil par requête côté serveur
+            horodatages = self._horodatages[cle]
 
-        while horodatages and maintenant - horodatages[0] > self.fenetre_secondes:
-            horodatages.popleft()
+            while horodatages and maintenant - horodatages[0] > self.fenetre_secondes:
+                horodatages.popleft()
 
-        if len(horodatages) >= self.max_requetes:
-            return False
+            if len(horodatages) >= self.max_requetes:
+                return False
 
-        horodatages.append(maintenant)
-        return True
+            horodatages.append(maintenant)
+            return True

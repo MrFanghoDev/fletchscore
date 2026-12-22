@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 from typing import TextIO
 
@@ -32,8 +32,10 @@ from fletchscore.models import (
     Club,
     Competiteur,
     Competition,
+    Departage,
     Epreuve,
     Inscription,
+    MethodeDepartage,
     Score,
     Sexe,
     StatutCompetition,
@@ -92,7 +94,7 @@ def _ouvrir_ecriture(destination: str | TextIO) -> TextIO:
 
 def _ouvrir_lecture(source: str | TextIO) -> TextIO:
     if isinstance(source, str):
-        return open(source, encoding="utf-8")
+        return open(source, encoding="utf-8-sig")
     return source
 
 
@@ -290,6 +292,15 @@ def exporter_competition(
         "baremes": [_bareme_vers_dict(b) for b in baremes],
         "inscriptions": [_inscription_vers_dict(i) for i in inscriptions],
         "scores": [_score_vers_dict(s) for s in scores],
+        "divisions": {
+            id_federal: division.value
+            for id_federal, division in db.get_choix_divisions(conn, competition_id).items()
+        },
+        "departages": [
+            asdict(departage)
+            for portee in (competition_id, *(e.id for e in epreuves))
+            for departage in db.get_departages(conn, portee).values()
+        ],
     }
 
     fichier = _ouvrir_ecriture(destination)
@@ -315,12 +326,25 @@ def importer_competition(conn: sqlite3.Connection, source: str | TextIO) -> Rapp
     ``db.importer_donnees_competition``) -- une compétition à moitié
     restaurée serait pire qu'un échec net.
     """
+    try:
+        return _importer(conn, _lire_sauvegarde(source))
+    except (KeyError, TypeError, AttributeError, ValueError) as erreur:
+        raise ErreurSauvegarde(
+            f"Ce fichier n'est pas une sauvegarde FletchScore complète, ou il est abîmé "
+            f"({type(erreur).__name__} : {erreur}). Rien n'a été restauré."
+        ) from erreur
+
+
+def _lire_sauvegarde(source: str | TextIO) -> dict:
     fichier = _ouvrir_lecture(source)
     try:
-        donnees = json.load(fichier)
+        return json.load(fichier)
     finally:
         if isinstance(source, str):
             fichier.close()
+
+
+def _importer(conn: sqlite3.Connection, donnees: dict) -> RapportRestauration:
 
     version = donnees.get("format_version")
     if version != FORMAT_VERSION:
@@ -378,6 +402,12 @@ def importer_competition(conn: sqlite3.Connection, source: str | TextIO) -> Rapp
         baremes_a_creer=baremes_a_creer,
         inscriptions=inscriptions,
         scores=scores,
+        # Absents des sauvegardes d'avant la v0.5.
+        divisions=dict(donnees.get("divisions", {})),
+        departages=[
+            Departage(**{**d, "methode": MethodeDepartage(d["methode"])})
+            for d in donnees.get("departages", [])
+        ],
     )
 
     rapport.epreuves_importees = len(epreuves)

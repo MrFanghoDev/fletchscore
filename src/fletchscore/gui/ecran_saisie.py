@@ -292,17 +292,23 @@ class EcranSaisie(ctk.CTkFrame):
         )
 
     def _confirmer_annulation_inscription(self, nom_competiteur: str) -> bool:
+        return self._confirmer(
+            self._t("saisie_cancel_title"),
+            self._t("saisie_cancel_confirm", nom=nom_competiteur),
+            self._t("saisie_cancel_confirm_button"),
+        )
+
+    def _confirmer(self, titre: str, message: str, action: str) -> bool:
         """Même modèle que les autres dialogues de confirmation de
         suppression -- CTkToplevel + transient + grab_set différé +
         wait_window."""
         resultat = {"ok": False}
 
         dialogue = ctk.CTkToplevel(self)
-        dialogue.title(self._t("saisie_cancel_title"))
+        dialogue.title(titre)
         dialogue.geometry("360x200")
         dialogue.protocol("WM_DELETE_WINDOW", dialogue.destroy)
 
-        message = self._t("saisie_cancel_confirm", nom=nom_competiteur)
         ctk.CTkLabel(dialogue, text=message, wraplength=320, justify="left").pack(
             padx=20, pady=(20, 15)
         )
@@ -315,7 +321,7 @@ class EcranSaisie(ctk.CTkFrame):
         cadre_boutons.pack(pady=10)
         ctk.CTkButton(
             cadre_boutons,
-            text=self._t("saisie_cancel_confirm_button"),
+            text=action,
             fg_color="gray40",
             command=confirmer,
         ).pack(side="left", padx=5)
@@ -369,7 +375,29 @@ class EcranSaisie(ctk.CTkFrame):
         )
 
         self.score_actuel = ctk.CTkLabel(colonne, text="", text_color="gray60", wraplength=280)
-        self.score_actuel.grid(row=5, column=0, sticky="w", padx=15, pady=(0, 15))
+        self.score_actuel.grid(row=5, column=0, sticky="w", padx=15, pady=(0, 10))
+
+        self.bouton_effacer = ctk.CTkButton(
+            colonne, text=self._t("saisie_erase"), fg_color="gray40", command=self._effacer_score
+        )
+        self.bouton_effacer.grid(row=6, column=0, sticky="w", padx=15, pady=(0, 15))
+        self.bouton_effacer.grid_remove()
+
+        self.cadre_division = ctk.CTkFrame(colonne, fg_color="transparent")
+        self.cadre_division.grid(row=7, column=0, sticky="ew", padx=15, pady=(0, 10))
+        ctk.CTkLabel(self.cadre_division, text=self._t("saisie_division")).grid(
+            row=0, column=0, padx=(0, 10)
+        )
+        self.menu_division = ctk.CTkOptionMenu(
+            self.cadre_division, values=[""], command=self._choisir_division
+        )
+        self.menu_division.grid(row=0, column=1)
+        self.cadre_division.grid_remove()
+
+        self.historique = ctk.CTkLabel(
+            colonne, text="", text_color="gray60", wraplength=330, justify="left"
+        )
+        self.historique.grid(row=8, column=0, sticky="w", padx=15, pady=(0, 15))
 
         self._activer_colonne_saisie(False)
 
@@ -424,16 +452,78 @@ class EcranSaisie(ctk.CTkFrame):
         self._rafraichir_score_actuel()
         self._rafraichir_inscrits()
 
+    def _effacer_score(self) -> None:
+        inscription = self.inscription_selectionnee
+        if inscription is None:
+            return
+        competiteur = db.get_competiteur(self.conn, inscription.id_federal)
+        nom = libelle_competiteur(competiteur) if competiteur else inscription.id_federal
+        if not self._confirmer(
+            self._t("saisie_erase_title"),
+            self._t("saisie_erase_confirm", nom=nom),
+            self._t("saisie_erase"),
+        ):
+            return
+        try:
+            services.effacer_score(self.conn, inscription.id)
+        except ErreurMetier as erreur:
+            self.erreur_saisie.configure(text=str(erreur))
+            return
+        self._rafraichir_score_actuel()
+        self._rafraichir_inscrits()
+
+    def _rafraichir_division(self) -> None:
+        """Choix Adulte / Vétéran / Senior, montré seulement s'il existe (55
+        ans ou plus)."""
+        self.cadre_division.grid_remove()
+        if self.inscription_selectionnee is None or self.competition_courante is None:
+            return
+        possibles, choix = services.divisions_possibles(
+            self.conn, self.inscription_selectionnee.id_federal, self.competition_courante.id
+        )
+        if not possibles:
+            return
+        self._divisions_par_libelle = {self._t("division_defaut"): None} | {
+            self._t(f"division_{division.value}"): division for division in possibles
+        }
+        self.menu_division.configure(values=list(self._divisions_par_libelle))
+        self.menu_division.set(
+            next(texte for texte, d in self._divisions_par_libelle.items() if d == choix)
+        )
+        self.cadre_division.grid()
+
+    def _choisir_division(self, libelle: str) -> None:
+        self.erreur_saisie.configure(text="")
+        try:
+            services.choisir_division(
+                self.conn,
+                self.inscription_selectionnee.id_federal,
+                self.competition_courante.id,
+                self._divisions_par_libelle[libelle],
+            )
+        except ErreurMetier as erreur:
+            self.erreur_saisie.configure(text=str(erreur))
+            self._rafraichir_division()
+
     def _rafraichir_score_actuel(self) -> None:
+        self._rafraichir_division()
+        self.bouton_effacer.grid_remove()
+        self.historique.configure(text="")
         if self.inscription_selectionnee is None:
             self.score_actuel.configure(text="")
             return
 
+        changements = services.historique_score(self.conn, self.inscription_selectionnee.id)
+        if changements:
+            self.historique.configure(
+                text=self._t("saisie_history") + "\n" + "\n".join(changements[:5])
+            )
         score = db.get_score_by_inscription(self.conn, self.inscription_selectionnee.id)
         if score is None:
             self.score_actuel.configure(text=self._t("saisie_no_score_yet"))
             return
 
+        self.bouton_effacer.grid()
         statut = self._t(_STATUTS_COURTS[score.statut.value])
         self.score_actuel.configure(
             text=self._t("saisie_current_score", total=score.total, x=score.nombre_x, statut=statut)
@@ -566,8 +656,9 @@ class EcranSaisie(ctk.CTkFrame):
     def _valider_proposition(self, score) -> None:
         self._afficher_erreur_propositions("")
         try:
-            services.valider_score_propose(self.conn, score.inscription_id)
+            services.valider_score_propose(self.conn, score.inscription_id, score)
         except ErreurMetier as erreur:
+            self._rafraichir_propositions()  # montre la proposition modifiée
             self._afficher_erreur_propositions(str(erreur))
             return
 
@@ -577,8 +668,9 @@ class EcranSaisie(ctk.CTkFrame):
     def _rejeter_proposition(self, score) -> None:
         self._afficher_erreur_propositions("")
         try:
-            services.rejeter_score_propose(self.conn, score.inscription_id)
+            services.rejeter_score_propose(self.conn, score.inscription_id, score)
         except ErreurMetier as erreur:
+            self._rafraichir_propositions()  # montre la proposition modifiée
             self._afficher_erreur_propositions(str(erreur))
             return
 

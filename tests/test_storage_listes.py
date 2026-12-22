@@ -46,7 +46,8 @@ class TestListBaremes(unittest.TestCase):
         baremes = db.list_baremes(self.conn)
         self.assertEqual(
             {b.id for b in baremes},
-            {"flint-indoor", "ifaa-indoor", "field", "hunter", "international", "expert-field"},
+            {"flint-indoor", "ifaa-indoor", "field", "hunter", "international", "expert-field"}
+            | {"field-28", "hunter-28", "expert-field-28"},
         )
 
     def test_liste_vide_si_rien_seede(self):

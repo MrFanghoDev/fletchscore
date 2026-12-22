@@ -380,3 +380,42 @@ dans le navigateur.
    éviter d'alourdir le paquet distribué (pip, exécutables PyInstaller)
    pour un contenu déjà disponible en un clic via "Ouvrir la
    documentation en ligne".
+
+Corriger un score, départager une égalité
+=============================================
+
+**Effacer un score** (écran Saisie, sur l'archer sélectionné) : pour un
+score saisi sur la mauvaise personne. L'archer redevient « non classé » et
+son inscription peut être annulée. Les derniers changements de son score
+s'affichent juste en dessous.
+
+**Non classé** : sans score validé, un archer apparaît en fin de liste avec
+un tiret au lieu d'un rang. Un vrai score de 0, lui, est classé.
+
+**Égalités** (écran Classement) : un bouton apparaît au-dessus de chaque
+égalité. Tu choisis pour chacune, indépendamment des autres :
+
+- la **règle par défaut** : le nombre de X si le barème en a, sinon ex æquo ;
+- un **tir de barrage** : indique la place de chaque archer ;
+- **ex æquo**.
+
+Si un score change ensuite et modifie l'égalité, ta décision ne s'applique
+plus et le bouton te permet de choisir à nouveau. Le classement général a
+ses propres égalités, à départager de la même façon.
+
+**Valider une proposition** : si l'archer la modifie pendant que tu la lis,
+rien n'est validé et le nouveau score s'affiche.
+
+Copies de sécurité
+======================
+
+FletchScore copie sa base dans le dossier ``sauvegardes/``, à chaque
+lancement puis toutes les 10 minutes si elle a changé. Les 30 dernières
+copies sont gardées. Pour revenir à l'une d'elles : ferme FletchScore, mets
+``fletchscore.db`` de côté, puis copie la sauvegarde choisie à sa place sous
+ce nom.
+
+Ces copies contiennent des données personnelles. Anonymiser un archer
+supprime les anciennes copies et en refait une propre. Garde aussi une copie
+sur une clé USB pendant un concours : ``sauvegardes/`` est sur le même
+ordinateur.

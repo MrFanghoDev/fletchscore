@@ -60,11 +60,11 @@ BAREME_IFAA_INDOOR = Bareme(
 # Field, Hunter, International et Expert Field -- confirmés dans le
 # règlement IFAA (14 ou 20 cibles marquées, nombre de flèches fixe par
 # cible, score constant quelle que soit la distance) : s'intègrent au
-# modèle Bareme tel quel. nb_series=1 pour Field/Hunter/Expert Field :
-# le règlement ne précise nulle part si un round complet représente 1
-# ou 2 "unités standard" (contrairement à Flint/IFAA Indoor qui le disent
-# explicitement) -- valeur la plus prudente en l'absence de confirmation,
-# à corriger si l'usage du club en dit autrement.
+# modèle Bareme tel quel. Le règlement définit un round complet comme deux
+# unités de 14 cibles (28 cibles, 560 points) ; les clubs tirent aussi une
+# seule unité (14 cibles, 280 points). Les deux existent donc : l'id
+# historique (``field``...) reste la version à 14 cibles, pour que les
+# compétitions déjà enregistrées gardent leur barème.
 #
 # Volontairement HORS PÉRIMÈTRE : Animal Round (marqué et non marqué) et
 # les rounds 3-D. Leur système de score est fondamentalement différent
@@ -74,8 +74,18 @@ BAREME_IFAA_INDOOR = Bareme(
 # Bareme. Voir docs/roadmap.md.
 BAREME_FIELD = Bareme(
     id="field",
-    nom="Field Round",
+    nom="Field Round (14 cibles)",
     nb_series=1,
+    volees_par_serie=14,
+    fleches_par_volee=4,
+    valeurs_zones=[5, 4, 3],
+    departage_par_x=False,
+)
+
+BAREME_FIELD_28 = Bareme(
+    id="field-28",
+    nom="Field Round (28 cibles)",
+    nb_series=2,
     volees_par_serie=14,
     fleches_par_volee=4,
     valeurs_zones=[5, 4, 3],
@@ -84,8 +94,18 @@ BAREME_FIELD = Bareme(
 
 BAREME_HUNTER = Bareme(
     id="hunter",
-    nom="Hunter Round",
+    nom="Hunter Round (14 cibles)",
     nb_series=1,
+    volees_par_serie=14,
+    fleches_par_volee=4,
+    valeurs_zones=[5, 4, 3],
+    departage_par_x=False,
+)
+
+BAREME_HUNTER_28 = Bareme(
+    id="hunter-28",
+    nom="Hunter Round (28 cibles)",
+    nb_series=2,
     volees_par_serie=14,
     fleches_par_volee=4,
     valeurs_zones=[5, 4, 3],
@@ -104,8 +124,18 @@ BAREME_INTERNATIONAL = Bareme(
 
 BAREME_EXPERT_FIELD = Bareme(
     id="expert-field",
-    nom="Expert Field Round",
+    nom="Expert Field Round (14 cibles)",
     nb_series=1,
+    volees_par_serie=14,
+    fleches_par_volee=4,
+    valeurs_zones=[5, 4, 3, 2, 1],
+    departage_par_x=True,
+)
+
+BAREME_EXPERT_FIELD_28 = Bareme(
+    id="expert-field-28",
+    nom="Expert Field Round (28 cibles)",
+    nb_series=2,
     volees_par_serie=14,
     fleches_par_volee=4,
     valeurs_zones=[5, 4, 3, 2, 1],
@@ -116,7 +146,10 @@ BAREMES_PRECONFIGURES: list[Bareme] = [
     BAREME_FLINT_INDOOR,
     BAREME_IFAA_INDOOR,
     BAREME_FIELD,
+    BAREME_FIELD_28,
     BAREME_HUNTER,
+    BAREME_HUNTER_28,
     BAREME_INTERNATIONAL,
     BAREME_EXPERT_FIELD,
+    BAREME_EXPERT_FIELD_28,
 ]

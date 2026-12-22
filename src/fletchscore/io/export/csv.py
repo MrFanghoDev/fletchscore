@@ -11,7 +11,7 @@ import csv
 from typing import TextIO
 
 from fletchscore.models import Epreuve
-from fletchscore.scoring import LigneClassement, LigneClassementGlobal
+from fletchscore.scoring import LigneClassement, LigneClassementGlobal, rang_affiche
 
 _ENTETE = ["categorie", "rang", "id_federal", "nom", "prenom", "total", "nombre_x"]
 
@@ -44,7 +44,7 @@ def _ecrire_ligne(redacteur, categorie: str, ligne: LigneClassement) -> None:
     redacteur.writerow(
         [
             categorie,
-            ligne.rang,
+            rang_affiche(ligne.rang),
             ligne.competiteur.id_federal,
             ligne.competiteur.nom,
             ligne.competiteur.prenom,
@@ -82,7 +82,7 @@ def exporter_classement_global_csv(
                 redacteur.writerow(
                     [
                         categorie,
-                        ligne.rang,
+                        rang_affiche(ligne.rang),
                         ligne.competiteur.id_federal,
                         ligne.competiteur.nom,
                         ligne.competiteur.prenom,

@@ -1669,3 +1669,25 @@ poussé avant d'attaquer la v0.2 (vue compétiteur, lecture seule).
   des tokens en base, badge et icône mis à jour, réouverture, tokens
   toujours révoqués après réouverture (comportement voulu, pas un
   oubli) ; captures à chaque étape.
+
+## Revue v0.4.3 (ticket #54)
+
+- **Serveur web** : un fil par connexion (`ThreadingHTTPServer`), 15 s
+  d'inactivité au plus, négociation TLS dans le fil de la connexion. Un
+  téléphone muet bloquait auparavant toutes les pages.
+- **Session et accès** : le cookie signé contient le code de l'accès, et
+  `services.verifier_session` relit la base à chaque requête. Révoquer un accès
+  ferme donc la session ouverte. Un accès ne vaut que pour sa compétition.
+- **Écritures en échec** : `db.ConnexionSure` annule la transaction après toute
+  erreur SQLite ; elle restait ouverte et verrouillait la base.
+- **Propositions** : `db.traiter_proposition` valide ou rejette dans une seule
+  requête, à condition que le score soit encore celui affiché. Une proposition ne
+  peut pas écraser un score officiel, même arrivée au même instant.
+- **Classement** : rang 0 (`RANG_NON_CLASSE`) sans score validé ; âge au premier
+  jour de la compétition ; division choisie dans `choix_division`.
+- **Départage** (`departages`) : une décision porte sur un groupe précis et son
+  total. `_decision_applicable` l'ignore dès que le groupe ou le total change.
+- **Historique** (`historique_scores`) : écrit dans la même transaction que le
+  score.
+- **Copies** : `storage/copie_auto.py`, avant toute migration puis toutes les 10
+  minutes.

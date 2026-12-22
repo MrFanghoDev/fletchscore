@@ -36,6 +36,7 @@ from fletchscore.gui.robustesse import (
     construire_fenetre,
     construire_gestionnaire_arret,
 )
+from fletchscore.storage import copie_auto
 from fletchscore.storage.db import ouvrir_base
 
 CHEMIN_BASE_PAR_DEFAUT = Path("fletchscore.db")
@@ -429,6 +430,24 @@ class FenetrePrincipale(ctk.CTk):
         self._maj_statut_serveur()
         return self.url_serveur_web()
 
+    def programmer_copies_de_securite(self) -> None:
+        """Copie la base régulièrement, seulement si elle a changé (par
+        l'organisateur ou par un archer)."""
+        etat = Path(self.chemin_base_db).stat().st_mtime_ns
+
+        def verifier() -> None:
+            nonlocal etat
+            try:
+                actuel = Path(self.chemin_base_db).stat().st_mtime_ns
+            except OSError:
+                actuel = etat
+            if actuel != etat:
+                copie_auto.copier(self.chemin_base_db)
+                etat = actuel
+            self.after(copie_auto.INTERVALLE_MINUTES * 60_000, verifier)
+
+        self.after(copie_auto.INTERVALLE_MINUTES * 60_000, verifier)
+
     def arreter_serveur_web(self) -> None:
         if self.serveur_web is not None:
             self.serveur_web.shutdown()
@@ -546,7 +565,7 @@ def lancer(chemin_base: Path | str = CHEMIN_BASE_PAR_DEFAUT, http_port: int | No
     ``gui/ecran_connexions.py`` et la décision v0.2 dans
     docs/architecture.md -- jamais de démarrage automatique).
     """
-    conn = ouvrir_base(chemin_base)
+    conn = ouvrir_base(chemin_base, copie_de_securite=True)
     try:
         config = gui_config.charger()
         if http_port is not None:
@@ -567,6 +586,7 @@ def lancer(chemin_base: Path | str = CHEMIN_BASE_PAR_DEFAUT, http_port: int | No
         # la demande depuis l'écran "Vue compétiteur") ouvre ses propres
         # connexions en lecture seule dans un thread séparé.
         application.chemin_base_db = str(chemin_base)
+        application.programmer_copies_de_securite()
 
         gestionnaire_arret = construire_gestionnaire_arret(application)
         for signal_gere in (signal.SIGINT, signal.SIGTERM):

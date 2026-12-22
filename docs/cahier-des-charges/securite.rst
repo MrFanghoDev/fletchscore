@@ -176,7 +176,9 @@ Décision retenue pour FletchScore
 - **Mécanisme : anonymisation, pas suppression physique** -- réutilise
   ``services.anonymiser_competiteur()`` (issue #37) : garde
   scores/classements intacts (ne fausse pas un historique déjà publié),
-  efface nom/prénom/licence. Un compétiteur qui n'a *jamais* concouru
+  efface nom/prénom/licence, et remplace la date de naissance par une date
+  approchée qui ne change aucune catégorie. Le numéro fédéral et le club
+  restent : ce n'est donc pas une anonymisation totale. Un compétiteur qui n'a *jamais* concouru
   n'entre pas dans ce mécanisme -- il relève de la suppression pure
   (``services.supprimer_competiteur()``, issue #43), possible à tout
   moment sans attendre un délai d'inactivité.

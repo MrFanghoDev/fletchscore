@@ -52,11 +52,14 @@ compétition" :
 
 - **Nom**, **lieu** (optionnel)
 - **Dates** de début et de fin (format ``AAAA-MM-JJ``)
-- Case **"Activer les catégories Veteran/Senior"** : coche-la si ta
-  compétition doit distinguer les 55-64 ans (Veteran) et 65+ (Senior)
-  du reste des adultes -- sinon tout le monde à partir de 21 ans compte
-  comme "Adult". C'est un réglage par compétition, réversible à tout
-  moment via "Modifier".
+- Case **"Classer en Vétéran / Senior par défaut dès 55 / 65 ans"** :
+  règle la division de ceux qui n'ont rien choisi. Sans elle, ils
+  comptent comme "Adulte". Dans tous les cas, **chaque archer de 55 ans
+  ou plus peut choisir** sa division pour cette compétition : depuis son
+  téléphone jusqu'à son premier score officiel, ou auprès de toi, sur
+  l'écran Saisie.
+- L'âge est jugé au **premier jour de la compétition**, pour toutes ses
+  épreuves.
 
 2. Créer une ou plusieurs épreuves
 =======================================

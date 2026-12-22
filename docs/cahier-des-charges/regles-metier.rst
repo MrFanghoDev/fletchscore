@@ -76,6 +76,13 @@ Barèmes des rounds outdoor à distances marquées
         donnant un score **5/4/3/2/1**.
       - X-ring interne au 5, départage uniquement (comme l'IFAA Indoor).
 
+.. note:: 14 ou 28 cibles
+
+   Le règlement IFAA définit un round Field, Hunter ou Expert Field complet
+   comme **deux unités de 14 cibles** (560 points au plus). Beaucoup de clubs
+   n'en tirent qu'une (280 points) : chaque round existe en deux barèmes, à
+   choisir à la création de l'épreuve.
+
 .. note:: Animal Round et rounds 3-D -- pas encore ajoutés, mais plus bloqués
 
    Le règlement définit aussi l'**Animal Round** (marqué et non marqué)
@@ -98,6 +105,9 @@ Catégories de compétiteurs (nomenclature officielle)
 Le règlement définit un code combinant **sexe + division d'âge + style de
 tir** (ex. ``AMBB-R`` = Adulte Homme Barebow-Recurve). Ce code sert de
 base au référentiel *styles* et aux catégories de classement.
+
+L'âge est jugé au **premier jour du tournoi**. Le choix entre Adult, Veteran
+et Senior appartient à l'archer, tournoi par tournoi.
 
 .. list-table:: Divisions d'âge
    :header-rows: 1
@@ -199,4 +209,5 @@ du score final, pas volée par volée"). Seul le départage au classement
        B -->|Flèche sur mauvaise cible| E[Comptée à 0]
        B -->|Panne matériel| F[Volées de rattrapage\nmax. 3, en fin de round]
        B -->|Aucun cas particulier| G[Score standard]
-       H[Égalité au classement] --> I[Départage par nombre\nde flèches en zone X]
+       H[Égalité au classement] --> I[Par défaut : nombre de X]
+       H --> J[Choix de l'organisateur :\ntir de barrage ou ex æquo]

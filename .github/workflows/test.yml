@@ -23,7 +23,7 @@ permissions:
   contents: write
 
 env:
-  LINT_PATHS: src tests run_tests.py
+  LINT_PATHS: src tests tests_navigateur run_tests.py
 
 jobs:
   lint:
@@ -87,3 +87,25 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m unittest discover -s tests -v
+
+  # Vrai Chrome (déjà présent sur ubuntu-latest) contre un vrai serveur.
+  navigateur:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer le paquet et selenium
+        run: pip install -e . selenium
+
+      - name: Lancer le scénario navigateur
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests_navigateur -v

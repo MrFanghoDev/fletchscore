@@ -29,10 +29,13 @@ from fletchscore.models import (
     CompetitionTemplate,
     CompetitionTemplateEpreuve,
     DemandeRattachement,
+    Departage,
+    DivisionAge,
     Epreuve,
     EpreuveTemplate,
     Inscription,
     Message,
+    MethodeDepartage,
     Procuration,
     Score,
     Sexe,
@@ -42,10 +45,12 @@ from fletchscore.models import (
     StatutScore,
     StatutToken,
     Token,
+    categorie_age,
+    divisions_au_choix,
 )
 from fletchscore.scoring import classement_global, classement_par_categorie
 from fletchscore.scoring.classement import LigneClassement, LigneClassementGlobal
-from fletchscore.storage import db
+from fletchscore.storage import copie_auto, db
 
 logger = logging.getLogger("fletchscore")
 
@@ -231,11 +236,52 @@ def anonymiser_competiteur(conn: sqlite3.Connection, id_federal: str) -> None:
     l'identifiant fédéral (conservé comme clé, voir discussion issue
     #37) plutôt qu'un texte totalement générique, pour qu'un
     organisateur retrouve facilement quelle ligne correspond à quelle
-    demande d'effacement s'il doit s'y référer plus tard."""
-    if db.get_competiteur(conn, id_federal) is None:
+    demande d'effacement s'il doit s'y référer plus tard.
+
+    La date de naissance est remplacée par une date approchée (voir
+    ``_date_naissance_approchee``)."""
+    competiteur = db.get_competiteur(conn, id_federal)
+    if competiteur is None:
         raise ErreurMetier(f"Compétiteur introuvable : {id_federal}")
 
-    db.anonymiser_competiteur(conn, id_federal, f"Compétiteur/{id_federal}")
+    db.anonymiser_competiteur(
+        conn,
+        id_federal,
+        f"Compétiteur/{id_federal}",
+        _date_naissance_approchee(conn, competiteur),
+    )
+    # Les copies de sécurité contiennent encore ses données : on repart d'une
+    # copie propre.
+    chemin_base = conn.execute("PRAGMA database_list").fetchone()["file"]
+    if chemin_base:
+        copie_auto.purger(chemin_base)
+        copie_auto.copier(chemin_base)
+
+
+def _date_naissance_approchee(conn: sqlite3.Connection, competiteur: Competiteur) -> date:
+    """Une date qui ne révèle plus le jour ni le mois, choisie pour laisser
+    l'archer dans la même division à chacune de ses compétitions : les
+    classements déjà publiés ne doivent pas bouger."""
+    references = [
+        db.get_competition(conn, epreuve.competition_id).date_debut
+        for inscription in db.list_inscriptions_by_competiteur(conn, competiteur.id_federal)
+        if (epreuve := db.get_epreuve(conn, inscription.epreuve_id)) is not None
+    ]
+
+    def divisions(naissance: date) -> list:
+        return [
+            categorie_age(naissance, reference, categories_veteran_actives=True)
+            for reference in references
+        ]
+
+    reelle = competiteur.date_naissance
+    for approchee in (date(reelle.year, 1, 1), date(reelle.year, 12, 31)):
+        try:
+            if divisions(approchee) == divisions(reelle):
+                return approchee
+        except ValueError:
+            continue
+    return reelle.replace(day=1)
 
 
 def supprimer_competiteur(conn: sqlite3.Connection, id_federal: str) -> None:
@@ -959,6 +1005,7 @@ def saisir_score_final(
     nombre_x: int = 0,
     statut: StatutScore = StatutScore.VALIDE,
     propose_par_id_federal: str | None = None,
+    refuser_si_valide: bool = False,
 ) -> Score:
     """Enregistre (ou corrige) le score final d'une inscription, tel que
     totalisé sur la feuille de match -- pas une saisie flèche par flèche
@@ -1003,6 +1050,11 @@ def saisir_score_final(
             f"Le nombre de X ({nombre_x}) dépasse le nombre de flèches de "
             f"l'épreuve ({bareme.total_flèches})."
         )
+    if bareme.departage_par_x and total < nombre_x * bareme.valeurs_zones[0]:
+        raise ErreurMetier(
+            f"{nombre_x} X valent au moins {nombre_x * bareme.valeurs_zones[0]} points : "
+            f"le total {total} est trop bas. Vérifie la feuille de match."
+        )
     if nombre_x > 0 and not bareme.departage_par_x:
         raise ErreurMetier(
             f"Le barème « {bareme.nom} » n'utilise pas de zone X -- laisse ce compteur à 0."
@@ -1017,7 +1069,7 @@ def saisir_score_final(
         propose_par_id_federal=propose_par_id_federal,
     )
     try:
-        db.upsert_score(conn, score)
+        ecrit = db.upsert_score(conn, score, refuser_si_valide=refuser_si_valide)
     except Exception:
         # Chemin critique (CLAUDE.md) : couvre à la fois la saisie
         # organisateur, une proposition compétiteur (proposer_score) et
@@ -1033,7 +1085,102 @@ def saisir_score_final(
             statut,
         )
         raise
+    if not ecrit:
+        raise ErreurMetier(
+            "Un score officiel existe déjà pour cette épreuve -- "
+            "contacte l'organisateur pour le faire corriger."
+        )
     return score
+
+
+def effacer_score(conn: sqlite3.Connection, inscription_id: str) -> None:
+    """Efface un score saisi par erreur (mauvaise personne...) -- l'archer
+    redevient « non classé » et son inscription peut être annulée. La trace
+    reste dans l'historique tant que l'inscription existe."""
+    epreuve, _bareme = _epreuve_et_bareme_de(conn, inscription_id)
+    _exiger_competition_ouverte(conn, epreuve.competition_id, "d'y effacer un score")
+    if db.get_score_by_inscription(conn, inscription_id) is None:
+        raise ErreurMetier("Aucun score à effacer pour cette inscription.")
+    db.supprimer_score(conn, inscription_id)
+
+
+def historique_score(conn: sqlite3.Connection, inscription_id: str) -> list[str]:
+    """Changements du score, du plus récent au plus ancien, prêts à afficher."""
+
+    def valeur(total, nombre_x, statut) -> str:
+        return "aucun" if total is None else f"{total} pts, {nombre_x} X ({statut})"
+
+    lignes = []
+    for ligne in db.list_historique_scores(conn, inscription_id):
+        quand = datetime.fromisoformat(ligne["le"]).strftime("%d/%m/%Y %H:%M")
+        ancien = valeur(ligne["ancien_total"], ligne["ancien_x"], ligne["ancien_statut"])
+        nouveau = valeur(ligne["total"], ligne["nombre_x"], ligne["statut"])
+        lignes.append(f"{quand} -- {ancien} → {nouveau} -- {ligne['auteur'] or 'organisateur'}")
+    return lignes
+
+
+def _exiger_competition_ouverte(
+    conn: sqlite3.Connection, competition_id: str, action: str
+) -> Competition:
+    competition = db.get_competition(conn, competition_id)
+    if competition is None:
+        raise ErreurMetier("Compétition introuvable.")
+    if competition.statut == StatutCompetition.CLOTUREE:
+        raise ErreurMetier(f"Cette compétition est clôturée -- impossible {action}.")
+    return competition
+
+
+# ------------------------------------------- Division choisie par l'archer --
+
+
+def divisions_possibles(
+    conn: sqlite3.Connection, id_federal: str, competition_id: str
+) -> tuple[list[DivisionAge], DivisionAge | None]:
+    """Divisions entre lesquelles cet archer peut choisir pour cette
+    compétition, et son choix actuel (``None`` : règle par défaut)."""
+    competiteur = db.get_competiteur(conn, id_federal)
+    competition = db.get_competition(conn, competition_id)
+    if competiteur is None or competition is None:
+        return [], None
+    choix = db.get_choix_divisions(conn, competition_id).get(id_federal)
+    return divisions_au_choix(competiteur.date_naissance, competition.date_debut), choix
+
+
+def choisir_division(
+    conn: sqlite3.Connection,
+    id_federal: str,
+    competition_id: str,
+    division: DivisionAge | None,
+    *,
+    par_l_archer: bool = False,
+) -> None:
+    """Enregistre la division voulue par un archer de 55 ans ou plus, pour
+    cette compétition seulement (``None`` : règle par défaut).
+
+    ``par_l_archer`` : depuis son téléphone. Refusé dès qu'il a un score
+    officiel -- on ne choisit pas sa catégorie après avoir vu le classement.
+    L'organisateur, lui, peut toujours corriger."""
+    _exiger_competition_ouverte(conn, competition_id, "de changer de division")
+    possibles, _choix = divisions_possibles(conn, id_federal, competition_id)
+    if division is not None and division not in possibles:
+        raise ErreurMetier("Cette division n'est pas possible à cet âge.")
+    if par_l_archer:
+        inscriptions = [
+            inscription
+            for inscription in db.list_inscriptions_by_competiteur(conn, id_federal)
+            if db.get_epreuve(conn, inscription.epreuve_id).competition_id == competition_id
+        ]
+        if not inscriptions:
+            raise ErreurMetier("Tu n'es pas inscrit·e à cette compétition.")
+        for inscription in inscriptions:
+            score = db.get_score_by_inscription(conn, inscription.id)
+            if score is not None and score.statut == StatutScore.VALIDE:
+                raise ErreurMetier(
+                    "Tu as déjà un score officiel : demande à l'organisateur pour changer."
+                )
+    db.definir_choix_division(
+        conn, competition_id, id_federal, division.value if division else None
+    )
 
 
 def _epreuve_et_bareme_de(conn: sqlite3.Connection, inscription_id: str):
@@ -1133,6 +1280,7 @@ def proposer_score(
         nombre_x=nombre_x,
         statut=StatutScore.PROPOSE,
         propose_par_id_federal=id_federal_proposant,
+        refuser_si_valide=True,
     )
 
 
@@ -1151,32 +1299,34 @@ def lister_propositions_en_attente(
     return resultat
 
 
-def valider_score_propose(conn: sqlite3.Connection, inscription_id: str) -> Score:
-    """Valide un score proposé par le compétiteur -- le fait passer de
-    ``PROPOSE`` à ``VALIDE`` sans en changer les valeurs. Devient à ce
-    moment précis LE score officiel de cette inscription, comptabilisé
-    dans le classement."""
-    score = _obtenir_proposition_en_attente(conn, inscription_id)
-    return saisir_score_final(
-        conn,
-        inscription_id,
-        score.total,
-        nombre_x=score.nombre_x,
-        statut=StatutScore.VALIDE,
-        propose_par_id_federal=score.propose_par_id_federal,
-    )
+def valider_score_propose(
+    conn: sqlite3.Connection, inscription_id: str, vue: Score | None = None
+) -> Score:
+    """Valide un score proposé -- il devient LE score officiel de cette
+    inscription. ``vue`` : la proposition telle qu'affichée à
+    l'organisateur ; si l'archer l'a modifiée depuis, rien n'est validé."""
+    return _traiter_proposition(conn, inscription_id, vue, StatutScore.VALIDE)
 
 
-def rejeter_score_propose(conn: sqlite3.Connection, inscription_id: str) -> None:
-    score = _obtenir_proposition_en_attente(conn, inscription_id)
-    saisir_score_final(
-        conn,
-        inscription_id,
-        score.total,
-        nombre_x=score.nombre_x,
-        statut=StatutScore.REJETE,
-        propose_par_id_federal=score.propose_par_id_federal,
-    )
+def rejeter_score_propose(
+    conn: sqlite3.Connection, inscription_id: str, vue: Score | None = None
+) -> None:
+    _traiter_proposition(conn, inscription_id, vue, StatutScore.REJETE)
+
+
+def _traiter_proposition(
+    conn: sqlite3.Connection, inscription_id: str, vue: Score | None, statut: StatutScore
+) -> Score:
+    epreuve, _bareme = _epreuve_et_bareme_de(conn, inscription_id)
+    _exiger_competition_ouverte(conn, epreuve.competition_id, "d'y saisir un score")
+    vue = vue or _obtenir_proposition_en_attente(conn, inscription_id)
+    if not db.traiter_proposition(conn, vue, statut):
+        _obtenir_proposition_en_attente(conn, inscription_id)  # déjà traitée ?
+        raise ErreurMetier(
+            "L'archer a modifié sa proposition entre-temps : relis le nouveau score "
+            "avant de décider."
+        )
+    return db.get_score_by_inscription(conn, inscription_id)
 
 
 def _obtenir_proposition_en_attente(conn: sqlite3.Connection, inscription_id: str) -> Score:
@@ -1341,9 +1491,13 @@ def classement_epreuve(
 
     return classement_par_categorie(
         bareme,
-        epreuve.date,
+        # Le règlement IFAA juge l'âge au premier jour du tournoi, pas à la
+        # date de chaque épreuve.
+        competition.date_debut,
         entrees,
         categories_veteran_actives=competition.categories_veteran_actives,
+        divisions=db.get_choix_divisions(conn, competition.id),
+        departages=db.get_departages(conn, epreuve_id),
     )
 
 
@@ -1391,8 +1545,69 @@ def classement_global_competition(
         [epreuve.id for epreuve in epreuves],
         entrees,
         categories_veteran_actives=competition.categories_veteran_actives,
+        divisions=db.get_choix_divisions(conn, competition.id),
+        departages=db.get_departages(conn, competition_id),
     )
     return epreuves, classement
+
+
+def departager(
+    conn: sqlite3.Connection,
+    portee: str,
+    ids: list[str],
+    methode: MethodeDepartage | None,
+    places: dict[str, int] | None = None,
+) -> None:
+    """Applique le choix de l'organisateur à une égalité, et à elle seule :
+    deux égalités du même tournoi peuvent être départagées différemment.
+
+    ``portee`` : id de l'épreuve, ou de la compétition pour le classement
+    général. ``methode`` ``None`` : retour à la règle par défaut.
+    ``places`` : résultat du tir de barrage, par id fédéral (1 = vainqueur ;
+    deux places égales laissent ces archers ex æquo)."""
+    epreuve = db.get_epreuve(conn, portee)
+    _exiger_competition_ouverte(
+        conn, epreuve.competition_id if epreuve else portee, "d'y départager une égalité"
+    )
+    classement = (
+        classement_epreuve(conn, portee)
+        if epreuve
+        else classement_global_competition(conn, portee)[1]
+    )
+    groupe = [
+        ligne
+        for lignes in classement.values()
+        for ligne in lignes
+        if ligne.egalite and ligne.competiteur.id_federal in ids
+    ]
+    meme_groupe = {(ligne.code_categorie, ligne.total) for ligne in groupe}
+    if len(ids) < 2 or len(groupe) != len(ids) or len(meme_groupe) != 1:
+        raise ErreurMetier("Cette égalité a changé : relis le classement avant de décider.")
+    if methode is None:
+        db.remplacer_departages(conn, portee, ids, [])
+        return
+    if methode == MethodeDepartage.BARRAGE and (
+        not places or any(places.get(i, 0) < 1 for i in ids)
+    ):
+        raise ErreurMetier("Indique la place de chaque archer au tir de barrage (1, 2, 3...).")
+
+    decision_id = _nouvel_id()
+    db.remplacer_departages(
+        conn,
+        portee,
+        ids,
+        [
+            Departage(
+                portee,
+                id_federal,
+                decision_id,
+                groupe[0].total,
+                methode,
+                places[id_federal] if methode == MethodeDepartage.BARRAGE else 0,
+            )
+            for id_federal in ids
+        ],
+    )
 
 
 # ------------------------------------------------------------- Accueil --
@@ -1543,39 +1758,44 @@ def revoquer_acces(conn: sqlite3.Connection, id_federal: str, competition_id: st
     db.revoquer_token(conn, id_federal, competition_id)
 
 
-def signer_identite_competiteur(id_federal: str, competition_id: str) -> str:
-    """Signe un id fédéral + une compétition pour un cookie de session
-    côté vue compétiteur -- empêche un navigateur de se faire passer
-    pour quelqu'un d'autre juste en modifiant son cookie à la main.
+def signer_identite_competiteur(id_federal: str, competition_id: str, code_court: str) -> str:
+    """Signe l'identité posée dans le cookie de session de la vue
+    compétiteur, après confirmation d'un code -- empêche un navigateur de se
+    faire passer pour quelqu'un d'autre en modifiant son cookie.
 
-    Utilisé après confirmation d'un code d'accès (voir
-    ``api/competiteur.py``) pour que le navigateur "se souvienne" de qui
-    il est le temps de la session, sans qu'un cookie en clair suffise à
-    usurper l'identité d'un autre compétiteur -- même principe HMAC que
-    les tokens (``_hash_token``), même clé serveur. La compétition est
-    signée avec l'id fédéral (pas seulement l'id) : "Mes messages" a
-    besoin de savoir pour quelle compétition, un compétiteur pouvant en
-    principe avoir un accès à plusieurs.
-    """
+    ``code_court`` lie la session à un accès précis : révoquer cet accès, ou
+    en donner un nouveau, ferme la session (voir ``verifier_session``)."""
     cle = securite.obtenir_cle_secrete(securite.CHEMIN_CLE_PAR_DEFAUT)
-    charge = f"{id_federal}|{competition_id}"
+    charge = f"{id_federal}|{competition_id}|{code_court}"
     signature = hmac.new(cle, charge.encode(), hashlib.sha256).hexdigest()
     return f"{charge}:{signature}"
 
 
-def verifier_identite_signee(valeur: str) -> tuple[str, str] | None:
-    """Vérifie une valeur de cookie produite par
-    ``signer_identite_competiteur`` -- retourne ``(id_federal,
-    competition_id)`` si la signature est valide, ``None`` sinon (cookie
-    absent, altéré, ou fabriqué de toutes pièces)."""
+def verifier_identite_signee(valeur: str) -> tuple[str, str, str] | None:
+    """``(id_federal, competition_id, code_court)`` si la signature est
+    valide, ``None`` sinon. Ne dit PAS si l'accès existe encore : c'est le
+    rôle de ``verifier_session``."""
     charge, _, signature_recue = valeur.rpartition(":")
-    if not charge or "|" not in charge:
+    morceaux = charge.split("|")
+    if len(morceaux) != 3 or not all(morceaux):
         return None
-    id_federal, _, competition_id = charge.partition("|")
-    if not id_federal or not competition_id:
+    attendue = signer_identite_competiteur(*morceaux).rpartition(":")[2]
+    if not hmac.compare_digest(attendue.encode(), signature_recue.encode()):
         return None
-    signature_attendue = signer_identite_competiteur(id_federal, competition_id).rpartition(":")[2]
-    if not hmac.compare_digest(signature_attendue, signature_recue):
+    return morceaux[0], morceaux[1], morceaux[2]
+
+
+def verifier_session(conn: sqlite3.Connection, valeur: str) -> tuple[str, str] | None:
+    """``(id_federal, competition_id)`` si le cookie est authentique ET si
+    l'accès qui l'a créé est toujours valide. Sans cette seconde
+    vérification, un accès révoqué restait utilisable jusqu'à l'expiration
+    du cookie (7 jours)."""
+    identite = verifier_identite_signee(valeur)
+    if identite is None:
+        return None
+    id_federal, competition_id, code_court = identite
+    token = verifier_code_court(conn, code_court)
+    if token is None or (token.id_federal, token.competition_id) != (id_federal, competition_id):
         return None
     return id_federal, competition_id
 

@@ -40,13 +40,14 @@ import ssl
 import sys
 import time
 from http.cookies import SimpleCookie
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import ParseResult, parse_qs, urlparse
 
-from fletchscore import certificat_https, services
+from fletchscore import certificat_https, securite, services
 from fletchscore.limiteur_debit import LimiteurDebit
-from fletchscore.models import Competiteur, StatutScore
+from fletchscore.models import Competiteur, DivisionAge, StatutScore
+from fletchscore.scoring import rang_affiche
 from fletchscore.services import ErreurMetier
 from fletchscore.storage import db
 
@@ -76,7 +77,19 @@ def dossier_web() -> Path:
     return Path(__file__).resolve().parent.parent / "web"
 
 
+TAILLE_MAX_FORMULAIRE = 10_000
+
 _TEXTES: dict[str, dict[str, str]] = {
+    "division_titre": {"fr": "Ma division", "en": "My division"},
+    "division_aide": {
+        "fr": "Le choix vaut pour cette compétition, jusqu'à ton premier score officiel.",
+        "en": "This choice applies to this competition, until your first official score.",
+    },
+    "division_label": {"fr": "Concourir en", "en": "Compete as"},
+    "division_defaut": {"fr": "Choix par défaut", "en": "Default"},
+    "division_adult": {"fr": "Adulte", "en": "Adult"},
+    "division_veteran": {"fr": "Vétéran", "en": "Veteran"},
+    "division_senior": {"fr": "Senior", "en": "Senior"},
     "titre_accueil": {"fr": "Compétitions", "en": "Competitions"},
     "bienvenue_titre": {"fr": "Bienvenue sur FletchScore", "en": "Welcome to FletchScore"},
     "bienvenue_intro": {
@@ -744,11 +757,11 @@ def _tableau_classement(classement: dict, lang: str, conn: sqlite3.Connection) -
     morceaux = []
     for categorie in sorted(classement):
         lignes_html = "".join(
-            f"<tr><td>{ligne.rang}</td>"
+            f"<tr><td>{rang_affiche(ligne.rang)}</td>"
             f"<td>{_echapper(ligne.competiteur.prenom)} "
             f"{_echapper(ligne.competiteur.nom)}</td>"
             f"<td>{_echapper(noms_clubs.get(ligne.competiteur.code_club, ligne.competiteur.code_club))}</td>"
-            f"<td>{ligne.total}</td><td>{ligne.nombre_x or ''}</td></tr>"
+            f"<td>{ligne.total if ligne.rang else '-'}</td><td>{ligne.nombre_x or ''}</td></tr>"
             for ligne in classement[categorie]
         )
         morceaux.append(
@@ -796,12 +809,12 @@ def _tableau_classement_global(
             )
             nom_club = noms_clubs.get(ligne.competiteur.code_club, ligne.competiteur.code_club)
             lignes_html += (
-                f"<tr><td>{ligne.rang}</td>"
+                f"<tr><td>{rang_affiche(ligne.rang)}</td>"
                 f"<td>{_echapper(ligne.competiteur.prenom)} "
                 f"{_echapper(ligne.competiteur.nom)}</td>"
                 f"<td>{_echapper(nom_club)}</td>"
                 f"{colonnes_epreuves}"
-                f"<td>{ligne.total_global}</td>"
+                f"<td>{ligne.total_global if ligne.rang else '-'}</td>"
                 f"<td>{ligne.nombre_x_global or ''}</td></tr>"
             )
         morceaux.append(
@@ -958,7 +971,9 @@ def page_competition(
 
     corps_classement = _tableau_classement_global(epreuves, classement, lang, conn)
 
+    bloc_division = ""
     if identite is not None and identite[1] == competition_id:
+        bloc_division = _section_division(conn, competition_id, identite[0], lang)
         ligne_acces = (
             f'<p>✅ {_t("acces_deja_confirme", lang)}</p>'
             f'<p><a href="/procuration/{competition_id}">'
@@ -974,9 +989,36 @@ def page_competition(
         f'<p><a class="back" href="/">{_t("retour", lang)}</a></p>'
         f"<h1>{_echapper(competition.nom)} -- {_t('classement_global_titre', lang)}</h1>"
         f"{ligne_acces}"
+        f"{bloc_division}"
         f"{corps_classement}"
     )
     return _mise_en_page(competition.nom, corps, lang, theme, chemin_retour)
+
+
+def _section_division(
+    conn: sqlite3.Connection, competition_id: str, id_federal: str, lang: str
+) -> str:
+    """Choix de division d'un archer de 55 ans ou plus -- le règlement IFAA
+    lui laisse ce choix, tournoi par tournoi."""
+    possibles, choix = services.divisions_possibles(conn, id_federal, competition_id)
+    if not possibles:
+        return ""
+    options = "".join(
+        f'<option value="{valeur}"{" selected" if valeur == (choix.value if choix else "") else ""}>'
+        f"{_t(cle, lang)}</option>"
+        for valeur, cle in [("", "division_defaut")]
+        + [(division.value, f"division_{division.value}") for division in possibles]
+    )
+    return (
+        '<div class="section-competition">'
+        f'<h2>{_t("division_titre", lang)}</h2><p>{_t("division_aide", lang)}</p>'
+        f'<form method="post" action="/division/{_echapper(competition_id)}" class="field">'
+        f'<label for="division">{_t("division_label", lang)}</label>'
+        f'<select id="division" name="division">{options}</select>'
+        f'<button class="btn-primary" type="submit" '
+        f'style="margin-top:0.5rem;width:fit-content;">{_t("confirmer", lang)}</button>'
+        "</form></div>"
+    )
 
 
 def _page_affichage_squelette(titre: str, corps: str, lang: str, rafraichir: bool = True) -> str:
@@ -1431,12 +1473,18 @@ def page_mes_donnees(
     return _mise_en_page(_t("mes_donnees_titre", lang), corps, lang, theme, "/", rafraichir=False)
 
 
-class ServeurCompetiteur(HTTPServer):
+class ServeurCompetiteur(ThreadingHTTPServer):
     """Serveur HTTP -- porte le chemin de la base plutôt qu'une connexion
     ouverte, pour que chaque requête ouvre la sienne (voir le docstring
     du module)."""
 
+    # Sous Windows, SO_REUSEADDR laisserait deux programmes ouvrir le même port.
+    allow_reuse_address = sys.platform != "win32"
+    daemon_threads = True
+
     def __init__(self, adresse: tuple[str, int], chemin_base: str) -> None:
+        # Un fil par connexion : avec un seul, un téléphone qui ouvrait une
+        # connexion sans rien envoyer bloquait les pages de tout le monde.
         super().__init__(adresse, GestionnaireRequetesCompetiteur)
         self.chemin_base = chemin_base
         self.https_actif = False  # ajusté par creer_serveur() si https=True
@@ -1452,6 +1500,7 @@ class ServeurCompetiteur(HTTPServer):
 
 class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
     server: ServeurCompetiteur  # précision de type -- voir BaseHTTPRequestHandler
+    timeout = 15  # secondes sans rien recevoir avant de fermer la connexion
 
     def _connexion_lecture_seule(self) -> sqlite3.Connection:
         conn = sqlite3.connect(f"file:{self.server.chemin_base}?mode=ro", uri=True)
@@ -1462,9 +1511,7 @@ class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
         """Réservée aux quelques écritures à faible enjeu autorisées
         depuis la vue compétiteur (demande de rattachement) -- voir le
         docstring du module."""
-        conn = sqlite3.connect(self.server.chemin_base)
-        conn.row_factory = sqlite3.Row
-        return conn
+        return db.connect(self.server.chemin_base)
 
     def _lire_preferences(self) -> tuple[str, str]:
         cookies = SimpleCookie()
@@ -1535,7 +1582,11 @@ class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
             cookies.load(entete)
         if "identite" not in cookies:
             return None
-        return services.verifier_identite_signee(cookies["identite"].value)
+        conn = self._connexion_lecture_seule()
+        try:
+            return services.verifier_session(conn, cookies["identite"].value)
+        finally:
+            conn.close()
 
     def do_GET(self) -> None:  # noqa: N802 -- imposé par BaseHTTPRequestHandler
         url = urlparse(self.path)
@@ -1751,8 +1802,14 @@ class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
         lang, theme = self._lire_preferences()
         adresse_client = self.client_address[0]
 
-        longueur = int(self.headers.get("Content-Length", 0))
-        corps_requete = self.rfile.read(longueur).decode("utf-8") if longueur else ""
+        try:
+            longueur = int(self.headers.get("Content-Length", 0))
+            if not 0 <= longueur <= TAILLE_MAX_FORMULAIRE:
+                raise ValueError
+            corps_requete = self.rfile.read(longueur).decode("utf-8") if longueur else ""
+        except ValueError:
+            self.send_error(400)
+            return
         champs = parse_qs(corps_requete)
 
         if chemin.startswith("/rattachement/"):
@@ -1769,6 +1826,13 @@ class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
                 return
             corps = self._traiter_procuration(chemin, champs, lang, theme)
             self._repondre_html(corps)
+            return
+
+        if chemin.startswith("/division/"):
+            if not self.server.limiteur_ecriture.autorise(adresse_client):
+                self._repondre_trop_de_requetes(lang, theme)
+                return
+            self._traiter_division(chemin.removeprefix("/division/"), champs, lang, theme)
             return
 
         if chemin == "/code":
@@ -1806,7 +1870,7 @@ class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
         identite = self._lire_identite()
         if identite is None:
             return page_code_invalide(lang, theme)
-        id_federal, _competition_id = identite
+        id_federal, competition_id = identite
         id_federal_cible = champs.get("id_federal_cible", [""])[0] or None
 
         try:
@@ -1821,6 +1885,10 @@ class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
         conn = self._connexion_ecriture()
         try:
             try:
+                epreuve = db.get_epreuve(conn, epreuve_id)
+                if epreuve is None or epreuve.competition_id != competition_id:
+                    # Un accès ne vaut que pour sa compétition.
+                    raise ErreurMetier("Ton accès ne concerne pas cette compétition.")
                 services.proposer_score(
                     conn,
                     id_federal,
@@ -1855,6 +1923,36 @@ class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
             f"/epreuve/{epreuve_id}",
             rafraichir=False,
         )
+
+    def _traiter_division(self, competition_id: str, champs: dict, lang: str, theme: str) -> None:
+        identite = self._lire_identite()
+        if identite is None or identite[1] != competition_id:
+            self._repondre_html(page_code_invalide(lang, theme))
+            return
+        valeur = champs.get("division", [""])[0]
+        conn = self._connexion_ecriture()
+        try:
+            division = DivisionAge(valeur) if valeur else None
+            services.choisir_division(
+                conn, identite[0], competition_id, division, par_l_archer=True
+            )
+        except (ErreurMetier, ValueError) as erreur:
+            self._repondre_html(
+                _mise_en_page(
+                    _t("erreur", lang),
+                    f"<p>{_echapper(str(erreur))}</p>",
+                    lang,
+                    theme,
+                    f"/competition/{competition_id}",
+                    rafraichir=False,
+                )
+            )
+            return
+        finally:
+            conn.close()
+        self.send_response(303)
+        self.send_header("Location", f"/competition/{competition_id}")
+        self.end_headers()
 
     def _traiter_rattachement(self, chemin: str, champs: dict, lang: str, theme: str) -> str:
         competition_id = chemin.removeprefix("/rattachement/")
@@ -1928,14 +2026,14 @@ class GestionnaireRequetesCompetiteur(BaseHTTPRequestHandler):
 
             corps = page_confirmation_code(token, competition.nom, competiteur, lang, theme)
             valeur_signee = services.signer_identite_competiteur(
-                token.id_federal, token.competition_id
+                token.id_federal, token.competition_id, token.code_court
             )
             # 7 jours : le temps d'un week-end de compétition sans avoir
             # à retaper son code à chaque visite -- HttpOnly : jamais
             # lu depuis un éventuel script, seulement envoyé par le
             # navigateur (défense en profondeur, cette page n'a de toute
             # façon aucun JS).
-            cookie = f"identite={valeur_signee}; Path=/; Max-Age=604800; HttpOnly"
+            cookie = f"identite={valeur_signee}; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax"
             return corps, cookie
         finally:
             conn.close()
@@ -1953,6 +2051,9 @@ def creer_serveur(chemin_base: str, port: int = 0, https: bool = False) -> Serve
     du serveur elle-même.
     """
     serveur = ServeurCompetiteur(("0.0.0.0", port), chemin_base)
+    # Créée ici, une fois : deux premières requêtes simultanées pourraient
+    # sinon générer deux clés différentes.
+    securite.obtenir_cle_secrete(securite.CHEMIN_CLE_PAR_DEFAUT)
     serveur.https_actif = https
     if https:
         if not certificat_https.CRYPTOGRAPHY_DISPONIBLE:
@@ -1970,7 +2071,11 @@ def creer_serveur(chemin_base: str, port: int = 0, https: bool = False) -> Serve
         )
         contexte = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         contexte.load_cert_chain(certfile=str(chemin_cert), keyfile=str(chemin_cle))
-        serveur.socket = contexte.wrap_socket(serveur.socket, server_side=True)
+        # Négociation TLS différée au fil de chaque connexion : faite à
+        # l'acceptation, un client muet bloquerait encore tout le monde.
+        serveur.socket = contexte.wrap_socket(
+            serveur.socket, server_side=True, do_handshake_on_connect=False
+        )
     return serveur
 
 

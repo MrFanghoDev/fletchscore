@@ -4,6 +4,7 @@ from fletchscore.scoring.classement import (
     classement_global,
     classement_par_categorie,
     podium_par_categorie,
+    rang_affiche,
     total_scores,
 )
 
@@ -13,5 +14,6 @@ __all__ = [
     "classement_global",
     "classement_par_categorie",
     "podium_par_categorie",
+    "rang_affiche",
     "total_scores",
 ]

@@ -79,3 +79,6 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# Copies de sécurité automatiques de la base (données personnelles)
+sauvegardes/

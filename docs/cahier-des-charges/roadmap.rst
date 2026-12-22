@@ -77,7 +77,8 @@ Points tranchés
 
    **Résolu** : ``Competition.categories_veteran_actives`` (booléen) --
    activé ou non à la création de chaque compétition, plutôt qu'un
-   réglage global figé une fois pour toutes. Voir
+   réglage global figé une fois pour toutes. Depuis le ticket #54, ce réglage
+   ne donne que la division par défaut : chaque archer peut choisir. Voir
    :doc:`modele-donnees` et ``models/competiteur.py::categorie_age``.
 
 .. dropdown:: Hiérarchie Épreuve / Série / Volée

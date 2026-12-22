@@ -9,10 +9,11 @@ from fletchscore.models.bareme import (
     Bareme,
 )
 from fletchscore.models.club import Club
-from fletchscore.models.competiteur import Competiteur, categorie_age
+from fletchscore.models.competiteur import Competiteur, categorie_age, divisions_au_choix
 from fletchscore.models.competition import Competition
 from fletchscore.models.competition_template import CompetitionTemplate, CompetitionTemplateEpreuve
 from fletchscore.models.demande_rattachement import DemandeRattachement
+from fletchscore.models.departage import Departage, MethodeDepartage
 from fletchscore.models.enums import (
     DivisionAge,
     Sexe,
@@ -42,7 +43,10 @@ __all__ = [
     "Bareme",
     "Club",
     "Competiteur",
+    "Departage",
+    "MethodeDepartage",
     "categorie_age",
+    "divisions_au_choix",
     "Competition",
     "CompetitionTemplate",
     "CompetitionTemplateEpreuve",

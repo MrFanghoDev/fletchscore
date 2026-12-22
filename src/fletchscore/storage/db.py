@@ -24,10 +24,13 @@ from fletchscore.models import (
     CompetitionTemplate,
     CompetitionTemplateEpreuve,
     DemandeRattachement,
+    Departage,
+    DivisionAge,
     Epreuve,
     EpreuveTemplate,
     Inscription,
     Message,
+    MethodeDepartage,
     Procuration,
     Score,
     Sexe,
@@ -39,6 +42,7 @@ from fletchscore.models import (
     Style,
     Token,
 )
+from fletchscore.storage import copie_auto
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS clubs (
@@ -164,17 +168,63 @@ CREATE TABLE IF NOT EXISTS messages (
     envoye_le TEXT
 );
 
+CREATE TABLE IF NOT EXISTS choix_division (
+    competition_id TEXT NOT NULL,
+    id_federal TEXT NOT NULL,
+    division TEXT NOT NULL,
+    PRIMARY KEY (competition_id, id_federal)
+);
+
+CREATE TABLE IF NOT EXISTS departages (
+    portee TEXT NOT NULL,
+    id_federal TEXT NOT NULL,
+    decision_id TEXT NOT NULL,
+    total INTEGER NOT NULL,
+    methode TEXT NOT NULL,
+    rang INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (portee, id_federal)
+);
+
+CREATE TABLE IF NOT EXISTS historique_scores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    inscription_id TEXT NOT NULL,
+    le TEXT NOT NULL,
+    auteur TEXT,
+    ancien_total INTEGER,
+    ancien_x INTEGER,
+    ancien_statut TEXT,
+    total INTEGER,
+    nombre_x INTEGER,
+    statut TEXT
+);
+
 CREATE TABLE IF NOT EXISTS schema_version (
     version INTEGER NOT NULL
 );
 """
 
 
+class ConnexionSure(sqlite3.Connection):
+    """Annule la transaction en cours dès qu'une écriture échoue.
+
+    Sans cela, une seule erreur (clé en double...) laissait la transaction
+    ouverte : la base restait verrouillée et plus aucun archer ne pouvait
+    proposer de score, jusqu'à la prochaine écriture réussie."""
+
+    def execute(self, *args):
+        try:
+            return super().execute(*args)
+        except sqlite3.Error:
+            if self.in_transaction:
+                self.rollback()
+            raise
+
+
 def connect(path: str) -> sqlite3.Connection:
     """Ouvre (ou crée) le fichier SQLite local et active les clés
     étrangères -- désactivées par défaut par SQLite, ce qui laisserait
     passer silencieusement une inscription vers une épreuve inexistante."""
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, factory=ConnexionSure)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -214,6 +264,20 @@ def _migration_0002_competition_code_club(conn: sqlite3.Connection) -> None:
         )
 
 
+def _migration_0003_noms_baremes_14_cibles(conn: sqlite3.Connection) -> None:
+    """Field, Hunter et Expert Field existent maintenant en 14 et 28 cibles :
+    précise le nom des anciens, s'il n'a pas été changé."""
+    for identifiant, nom in (
+        ("field", "Field Round"),
+        ("hunter", "Hunter Round"),
+        ("expert-field", "Expert Field Round"),
+    ):
+        conn.execute(
+            "UPDATE baremes SET nom = ? WHERE id = ? AND nom = ?",
+            (f"{nom} (14 cibles)", identifiant, nom),
+        )
+
+
 # Migrations séquentielles, appliquées dans l'ordre à partir de la
 # version stockée en base -- pur SQL/Python, pas de dépendance externe
 # (type Alembic), cohérent avec la philosophie "stdlib d'abord" du
@@ -225,6 +289,7 @@ def _migration_0002_competition_code_club(conn: sqlite3.Connection) -> None:
 MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
     (1, "ajoute scores.propose_par_id_federal", _migration_0001_propose_par_id_federal),
     (2, "ajoute competitions.code_club", _migration_0002_competition_code_club),
+    (3, "noms des barèmes à 14 cibles", _migration_0003_noms_baremes_14_cibles),
 ]
 SCHEMA_VERSION_ACTUELLE = MIGRATIONS[-1][0]
 
@@ -435,7 +500,9 @@ def update_competiteur(conn: sqlite3.Connection, competiteur: Competiteur) -> No
     conn.commit()
 
 
-def anonymiser_competiteur(conn: sqlite3.Connection, id_federal: str, nom_anonyme: str) -> None:
+def anonymiser_competiteur(
+    conn: sqlite3.Connection, id_federal: str, nom_anonyme: str, date_naissance: date
+) -> None:
     """Anonymise un compétiteur -- droit à l'effacement RGPD (issue #37).
 
     Nom/prénom remplacés par ``nom_anonyme`` (prénom vidé) ; scores et
@@ -453,9 +520,9 @@ def anonymiser_competiteur(conn: sqlite3.Connection, id_federal: str, nom_anonym
     départ."""
     try:
         conn.execute(
-            """UPDATE competiteurs SET nom = ?, prenom = '', licence_valide_jusqu_au = NULL
-               WHERE id_federal = ?""",
-            (nom_anonyme, id_federal),
+            """UPDATE competiteurs SET nom = ?, prenom = '', licence_valide_jusqu_au = NULL,
+               date_naissance = ? WHERE id_federal = ?""",
+            (nom_anonyme, date_naissance.isoformat(), id_federal),
         )
         conn.execute("DELETE FROM tokens WHERE id_federal = ?", (id_federal,))
         conn.execute(
@@ -491,6 +558,7 @@ def supprimer_competiteur(conn: sqlite3.Connection, id_federal: str) -> None:
         )
         conn.execute("DELETE FROM demandes_rattachement WHERE id_federal = ?", (id_federal,))
         conn.execute("DELETE FROM messages WHERE id_federal = ?", (id_federal,))
+        conn.execute("DELETE FROM choix_division WHERE id_federal = ?", (id_federal,))
         conn.execute("DELETE FROM competiteurs WHERE id_federal = ?", (id_federal,))
     except Exception:
         conn.rollback()
@@ -628,6 +696,18 @@ def supprimer_competition(conn: sqlite3.Connection, competition_id: str) -> None
     suppressions de ce lot."""
     try:
         conn.execute(
+            """DELETE FROM historique_scores WHERE inscription_id IN (
+                   SELECT i.id FROM inscriptions i JOIN epreuves e ON e.id = i.epreuve_id
+                   WHERE e.competition_id = ?)""",
+            (competition_id,),
+        )
+        conn.execute(
+            """DELETE FROM departages WHERE portee = ?
+               OR portee IN (SELECT id FROM epreuves WHERE competition_id = ?)""",
+            (competition_id, competition_id),
+        )
+        conn.execute("DELETE FROM choix_division WHERE competition_id = ?", (competition_id,))
+        conn.execute(
             """DELETE FROM inscriptions
                WHERE epreuve_id IN (SELECT id FROM epreuves WHERE competition_id = ?)""",
             (competition_id,),
@@ -727,6 +807,12 @@ def supprimer_epreuve(conn: sqlite3.Connection, epreuve_id: str) -> None:
     score, rien d'irréversible à perdre en les supprimant avec.
     Transaction unique, même pattern que ``supprimer_competiteur``."""
     try:
+        conn.execute(
+            """DELETE FROM historique_scores
+               WHERE inscription_id IN (SELECT id FROM inscriptions WHERE epreuve_id = ?)""",
+            (epreuve_id,),
+        )
+        conn.execute("DELETE FROM departages WHERE portee = ?", (epreuve_id,))
         conn.execute("DELETE FROM inscriptions WHERE epreuve_id = ?", (epreuve_id,))
         conn.execute("DELETE FROM epreuves WHERE id = ?", (epreuve_id,))
     except Exception:
@@ -870,6 +956,7 @@ def supprimer_inscription(conn: sqlite3.Connection, inscription_id: str) -> None
     jamais ici). Une seule instruction -- pas de transaction dédiée
     nécessaire, contrairement aux suppressions en cascade du même lot
     (#43/#44/#45)."""
+    conn.execute("DELETE FROM historique_scores WHERE inscription_id = ?", (inscription_id,))
     conn.execute("DELETE FROM inscriptions WHERE id = ?", (inscription_id,))
     conn.commit()
 
@@ -877,19 +964,62 @@ def supprimer_inscription(conn: sqlite3.Connection, inscription_id: str) -> None
 # --------------------------------------------------------------- Score --
 
 
-def upsert_score(conn: sqlite3.Connection, score: Score) -> None:
-    """Insère ou remplace le score de cette inscription -- l'organisateur
-    corrige un score déjà saisi plutôt que d'en créer un nouveau en
-    doublon (au plus un Score par Inscription, contrainte UNIQUE)."""
+def _ecrire_historique(
+    conn: sqlite3.Connection, inscription_id: str, nouveau: Score | None, auteur: str | None
+) -> None:
+    """Garde la trace d'un changement de score, dans la même transaction que
+    le changement lui-même. ``auteur`` : ``None`` pour l'organisateur, sinon
+    l'id fédéral de qui a proposé."""
+    ancien = get_score_by_inscription(conn, inscription_id)
     conn.execute(
-        """INSERT INTO scores
+        """INSERT INTO historique_scores
+           (inscription_id, le, auteur, ancien_total, ancien_x, ancien_statut,
+            total, nombre_x, statut)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (
+            inscription_id,
+            datetime.now().isoformat(timespec="seconds"),
+            auteur,
+            ancien.total if ancien else None,
+            ancien.nombre_x if ancien else None,
+            ancien.statut.value if ancien else None,
+            nouveau.total if nouveau else None,
+            nouveau.nombre_x if nouveau else None,
+            nouveau.statut.value if nouveau else None,
+        ),
+    )
+
+
+def list_historique_scores(conn: sqlite3.Connection, inscription_id: str) -> list[sqlite3.Row]:
+    """Changements du score de cette inscription, du plus récent au plus
+    ancien."""
+    return conn.execute(
+        "SELECT * FROM historique_scores WHERE inscription_id = ? ORDER BY id DESC",
+        (inscription_id,),
+    ).fetchall()
+
+
+def upsert_score(
+    conn: sqlite3.Connection, score: Score, *, refuser_si_valide: bool = False
+) -> bool:
+    """Insère ou remplace le score de cette inscription (au plus un par
+    inscription). ``refuser_si_valide`` : ne touche pas à un score déjà
+    officiel -- vérifié dans la requête elle-même, pour qu'une proposition
+    arrivée au même instant qu'une saisie de l'organisateur ne l'écrase
+    jamais. Retourne ``False`` si rien n'a été écrit."""
+    auteur = score.propose_par_id_federal if score.statut == StatutScore.PROPOSE else None
+    conn.execute("BEGIN IMMEDIATE") if not conn.in_transaction else None
+    _ecrire_historique(conn, score.inscription_id, score, auteur)
+    curseur = conn.execute(
+        f"""INSERT INTO scores
            (id, inscription_id, total, nombre_x, statut, propose_par_id_federal)
            VALUES (?, ?, ?, ?, ?, ?)
            ON CONFLICT (inscription_id) DO UPDATE SET
                total = excluded.total,
                nombre_x = excluded.nombre_x,
                statut = excluded.statut,
-               propose_par_id_federal = excluded.propose_par_id_federal""",
+               propose_par_id_federal = excluded.propose_par_id_federal
+           {"WHERE scores.statut != 'valide'" if refuser_si_valide else ""}""",
         (
             score.id,
             score.inscription_id,
@@ -899,7 +1029,95 @@ def upsert_score(conn: sqlite3.Connection, score: Score) -> None:
             score.propose_par_id_federal,
         ),
     )
+    if curseur.rowcount == 0:
+        conn.rollback()
+        return False
     conn.commit()
+    return True
+
+
+def traiter_proposition(conn: sqlite3.Connection, vue: Score, statut: StatutScore) -> bool:
+    """Valide ou rejette une proposition, seulement si elle est encore
+    exactement celle que l'organisateur a vue. Retourne ``False`` sinon."""
+    conn.execute("BEGIN IMMEDIATE") if not conn.in_transaction else None
+    traitee = Score(vue.id, vue.inscription_id, vue.total, vue.nombre_x, statut)
+    _ecrire_historique(conn, vue.inscription_id, traitee, None)
+    curseur = conn.execute(
+        """UPDATE scores SET statut = ? WHERE inscription_id = ? AND statut = 'propose'
+           AND total = ? AND nombre_x = ? AND propose_par_id_federal IS ?""",
+        (statut.value, vue.inscription_id, vue.total, vue.nombre_x, vue.propose_par_id_federal),
+    )
+    if curseur.rowcount == 0:
+        conn.rollback()
+        return False
+    conn.commit()
+    return True
+
+
+def supprimer_score(conn: sqlite3.Connection, inscription_id: str) -> None:
+    """Efface le score de cette inscription ; l'historique garde sa trace."""
+    _ecrire_historique(conn, inscription_id, None, None)
+    conn.execute("DELETE FROM scores WHERE inscription_id = ?", (inscription_id,))
+    conn.commit()
+
+
+# ------------------------------------------- Choix de division, départage --
+
+
+def definir_choix_division(
+    conn: sqlite3.Connection, competition_id: str, id_federal: str, division: str | None
+) -> None:
+    if division is None:
+        conn.execute(
+            "DELETE FROM choix_division WHERE competition_id = ? AND id_federal = ?",
+            (competition_id, id_federal),
+        )
+    else:
+        conn.execute(
+            "INSERT OR REPLACE INTO choix_division VALUES (?, ?, ?)",
+            (competition_id, id_federal, division),
+        )
+    conn.commit()
+
+
+def get_choix_divisions(conn: sqlite3.Connection, competition_id: str) -> dict[str, DivisionAge]:
+    lignes = conn.execute(
+        "SELECT id_federal, division FROM choix_division WHERE competition_id = ?",
+        (competition_id,),
+    )
+    return {ligne["id_federal"]: DivisionAge(ligne["division"]) for ligne in lignes}
+
+
+def remplacer_departages(
+    conn: sqlite3.Connection, portee: str, ids: list[str], departages: list[Departage]
+) -> None:
+    """Remplace la décision qui concerne ces archers (``departages`` vide :
+    retour à la règle par défaut). Tout ou rien."""
+    for id_federal in ids:
+        conn.execute(
+            "DELETE FROM departages WHERE portee = ? AND id_federal = ?", (portee, id_federal)
+        )
+    for d in departages:
+        conn.execute(
+            "INSERT INTO departages VALUES (?, ?, ?, ?, ?, ?)",
+            (d.portee, d.id_federal, d.decision_id, d.total, d.methode.value, d.rang),
+        )
+    conn.commit()
+
+
+def get_departages(conn: sqlite3.Connection, portee: str) -> dict[str, Departage]:
+    lignes = conn.execute("SELECT * FROM departages WHERE portee = ?", (portee,))
+    return {
+        ligne["id_federal"]: Departage(
+            portee=portee,
+            id_federal=ligne["id_federal"],
+            decision_id=ligne["decision_id"],
+            total=ligne["total"],
+            methode=MethodeDepartage(ligne["methode"]),
+            rang=ligne["rang"],
+        )
+        for ligne in lignes
+    }
 
 
 def _row_to_score(row: sqlite3.Row) -> Score:
@@ -924,8 +1142,10 @@ def get_score_by_inscription(conn: sqlite3.Connection, inscription_id: str) -> S
 
 
 def insert_token(conn: sqlite3.Connection, token: Token) -> None:
+    """Remplace l'accès précédent de cet archer à cette compétition (révoqué,
+    expiré ou perdu) : au plus un accès par personne et par compétition."""
     conn.execute(
-        """INSERT INTO tokens
+        """INSERT OR REPLACE INTO tokens
            (id_federal, competition_id, code_court, hash_token, statut,
             cree_le, expire_le)
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
@@ -1225,6 +1445,8 @@ def importer_donnees_competition(
     baremes_a_creer: list[Bareme],
     inscriptions: list[Inscription],
     scores: list[Score],
+    divisions: dict[str, str] | None = None,
+    departages: list[Departage] | None = None,
 ) -> None:
     """Écrit en une seule transaction tout ce qu'il faut pour restaurer
     une compétition complète (issue #7) -- voir
@@ -1330,6 +1552,16 @@ def importer_donnees_competition(
                     score.propose_par_id_federal,
                 ),
             )
+        for id_federal, division in (divisions or {}).items():
+            conn.execute(
+                "INSERT INTO choix_division VALUES (?, ?, ?)",
+                (competition.id, id_federal, division),
+            )
+        for d in departages or []:
+            conn.execute(
+                "INSERT INTO departages VALUES (?, ?, ?, ?, ?, ?)",
+                (d.portee, d.id_federal, d.decision_id, d.total, d.methode.value, d.rang),
+            )
     except Exception:
         conn.rollback()
         raise
@@ -1339,7 +1571,9 @@ def importer_donnees_competition(
 # ------------------------------------------------- Ouverture complète --
 
 
-def ouvrir_base(chemin: str = "fletchscore.db") -> sqlite3.Connection:
+def ouvrir_base(
+    chemin: str = "fletchscore.db", *, copie_de_securite: bool = False
+) -> sqlite3.Connection:
     """Ouvre la base locale, crée le schéma et charge les référentiels.
 
     Point d'entrée unique du démarrage : la GUI comme les scripts passent
@@ -1348,6 +1582,8 @@ def ouvrir_base(chemin: str = "fletchscore.db") -> sqlite3.Connection:
     démarrage ne duplique rien et rattrape une base créée par une version
     antérieure qui n'aurait pas encore tel barème.
     """
+    if copie_de_securite:
+        copie_auto.copier(chemin)  # avant toute migration
     conn = connect(chemin)
     init_schema(conn)
     seed_referentiel_styles(conn)

@@ -19,7 +19,7 @@ from typing import BinaryIO
 from fpdf import FPDF
 
 from fletchscore.models import Epreuve
-from fletchscore.scoring import LigneClassement, LigneClassementGlobal
+from fletchscore.scoring import LigneClassement, LigneClassementGlobal, rang_affiche
 
 _LARGEURS_COLONNES = (20, 90, 25, 20)  # rang, nom, total, X (mm)
 _ENTETES_COLONNES = ("Rang", "Nom", "Total", "X")
@@ -69,7 +69,7 @@ def _ecrire_categorie(pdf: FPDF, categorie: str, lignes: list[LigneClassement]) 
 
 def _ecrire_ligne(pdf: FPDF, ligne: LigneClassement) -> None:
     valeurs = (
-        str(ligne.rang),
+        rang_affiche(ligne.rang),
         f"{ligne.competiteur.prenom} {ligne.competiteur.nom}",
         str(ligne.total),
         str(ligne.nombre_x) if ligne.nombre_x else "",
@@ -174,7 +174,7 @@ def _ecrire_ligne_globale(
 ) -> None:
     totaux = [str(ligne.totaux_par_epreuve.get(epreuve.id, 0)) for epreuve in epreuves]
     valeurs = (
-        str(ligne.rang),
+        rang_affiche(ligne.rang),
         f"{ligne.competiteur.prenom} {ligne.competiteur.nom}",
         *totaux,
         str(ligne.total_global),

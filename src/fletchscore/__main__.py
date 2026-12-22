@@ -7,6 +7,9 @@ resolves to `fletchscore.__main__:main`.
 
 import argparse
 import logging
+import os
+import sys
+from pathlib import Path
 
 from fletchscore.logging_setup import DOSSIER_JOURNAL_PAR_DEFAUT, configure_logging
 
@@ -38,9 +41,26 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _se_placer_a_cote_de_l_executable() -> None:
+    """Exécutable autonome : toujours utiliser la base et ``config/`` posées à
+    côté de lui, quel que soit le dossier d'où il est lancé (raccourci...).
+    Sinon, une base vide s'ouvre et l'organisateur croit ses données perdues.
+    Exception : une base existe déjà dans le dossier de lancement et pas à
+    côté de l'exécutable (habitude antérieure à garder)."""
+    if not getattr(sys, "frozen", False):
+        return
+    dossier = Path(sys.executable).resolve().parent
+    if Path("fletchscore.db").exists() and not (dossier / "fletchscore.db").exists():
+        return
+    os.chdir(dossier)
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+    if args.db != parser.get_default("db"):
+        args.db = str(Path(args.db).resolve())  # relatif au dossier de lancement
+    _se_placer_a_cote_de_l_executable()
 
     if args.version:
         try:

@@ -145,10 +145,10 @@ class TestNouveauxBaremes(unittest.TestCase):
         self.assertEqual(BAREME_EXPERT_FIELD.valeurs_zones, [5, 4, 3, 2, 1])
         self.assertTrue(BAREME_EXPERT_FIELD.departage_par_x)
 
-    def test_six_baremes_preconfigures_avec_ids_uniques(self):
+    def test_neuf_baremes_preconfigures_avec_ids_uniques(self):
         ids = [b.id for b in BAREMES_PRECONFIGURES]
-        self.assertEqual(len(ids), 6)
-        self.assertEqual(len(set(ids)), 6)  # aucun doublon d'id
+        self.assertEqual(len(ids), 9)
+        self.assertEqual(len(set(ids)), 9)  # aucun doublon d'id
 
 
 class TestScore(unittest.TestCase):
