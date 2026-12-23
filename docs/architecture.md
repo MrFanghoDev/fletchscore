@@ -405,6 +405,9 @@ poussé avant d'attaquer la v0.2 (vue compétiteur, lecture seule).
   `Inscription` est utilisée).
 
 - **Export CSV clubs/compétiteurs, symétrique à l'import.**
+  Tous les exports CSV passent par `io/ecriture_csv.py` : `;` et UTF-8 avec
+  marque, pour s'ouvrir dans un tableur en français (issue #57). Une version
+  antérieure à la v0.5.4 ne sait pas relire ces fichiers.
   `exporter_clubs_csv()`/`exporter_competiteurs_csv()` écrivent
   exactement les colonnes attendues par `import_clubs`/
   `import_competiteurs` -- vérifié par un vrai test de round-trip

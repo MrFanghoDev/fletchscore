@@ -234,7 +234,7 @@ class TestExporterClubsCsv(unittest.TestCase):
             [Club("77123", "Archers Libres de FLP", "Fontaine-le-Port")], destination
         )
         lignes = destination.getvalue().splitlines()
-        self.assertEqual(lignes[0], "code_club,nom,ville")
+        self.assertEqual(lignes[0], "code_club;nom;ville")
 
     def test_une_ligne_par_club(self):
         clubs = [
@@ -286,14 +286,14 @@ class TestExporterCompetiteursCsv(unittest.TestCase):
         lignes = destination.getvalue().splitlines()
         self.assertEqual(
             lignes[0],
-            "id_federal,nom,prenom,code_club,sexe,date_naissance,code_style,"
+            "id_federal;nom;prenom;code_club;sexe;date_naissance;code_style;"
             "licence_valide_jusqu_au",
         )
 
     def test_licence_absente_donne_un_champ_vide(self):
         destination = io.StringIO()
         exporter_competiteurs_csv([self._competiteur()], destination)
-        derniere_colonne = destination.getvalue().splitlines()[1].split(",")[-1]
+        derniere_colonne = destination.getvalue().splitlines()[1].split(";")[-1]
         self.assertEqual(derniere_colonne, "")
 
     def test_liste_vide_donne_seulement_lentete(self):
@@ -343,6 +343,25 @@ class TestFichiersDeTableur(unittest.TestCase):
         self.assertEqual(
             db.get_club(self.conn, "77123"), Club("77123", "Les Aigles, été", "Orléans")
         )
+
+    def test_export_lisible_par_un_tableur_puis_reimporte(self):
+        """Marque UTF-8 et points-virgules sur disque, puis aller-retour (issue #57)."""
+        db.seed_referentiel_styles(self.conn)
+        club = Club("77123", "L'été ; à l'arc, \"Aigles\"", "Orléans")
+        archer = Competiteur(
+            "FR-1", "Lefèvre", "Zoé", "77123", Sexe.F, date(1995, 3, 14), "BB-R", date(2026, 12, 31)
+        )
+        exporter_clubs_csv([club], self.chemin)
+        with open(self.chemin, "rb") as fichier:
+            contenu = fichier.read()
+        self.assertTrue(contenu.startswith(b"\xef\xbb\xbfcode_club;nom;ville\r\n"), contenu)
+        self.assertTrue(import_clubs(self.conn, self.chemin).succes)
+        self.assertEqual(db.get_club(self.conn, "77123"), club)
+
+        exporter_competiteurs_csv([archer], self.chemin)
+        rapport = import_competiteurs(self.conn, self.chemin)
+        self.assertTrue(rapport.succes, rapport.erreurs)
+        self.assertEqual(db.get_competiteur(self.conn, "FR-1"), archer)
 
     def test_utf8_avec_et_sans_marque(self):
         for encodage, code in (("utf-8", "1"), ("utf-8-sig", "2")):

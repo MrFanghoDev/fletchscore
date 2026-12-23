@@ -71,4 +71,5 @@ Ce que dit le rapport
   d'abord le club.
 - Un archer déjà enregistré n'est pas modifié : corrige sa fiche avec ✏️.
 
-Les boutons **Exporter** produisent des fichiers au même format.
+Les boutons **Exporter** produisent des fichiers séparés par des points-virgules,
+prévus pour un tableur en français. Tu peux les corriger, puis les réimporter.

@@ -90,6 +90,7 @@ Arborescence
    │   ├── scoring/            # classements, testables sans base ni GUI
    │   ├── io/
    │   │   ├── import_csv.py   # import ET export des clubs et archers
+   │   │   ├── ecriture_csv.py # format commun des exports CSV
    │   │   ├── sauvegarde_competition.py  # une compétition en .json
    │   │   └── export/         # classements : csv, excel, pdf
    │   ├── gui/

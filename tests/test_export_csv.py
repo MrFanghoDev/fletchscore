@@ -40,7 +40,7 @@ class TestExporterClassementCsv(unittest.TestCase):
     def test_entete_correcte(self):
         destination = io.StringIO()
         exporter_classement_csv(self.classement, destination)
-        lignes = list(csv.reader(io.StringIO(destination.getvalue())))
+        lignes = list(csv.reader(io.StringIO(destination.getvalue()), delimiter=";"))
         self.assertEqual(
             lignes[0],
             ["categorie", "rang", "id_federal", "nom", "prenom", "total", "nombre_x"],
@@ -49,20 +49,20 @@ class TestExporterClassementCsv(unittest.TestCase):
     def test_une_ligne_par_competiteur_classe(self):
         destination = io.StringIO()
         exporter_classement_csv(self.classement, destination)
-        lignes = list(csv.reader(io.StringIO(destination.getvalue())))
+        lignes = list(csv.reader(io.StringIO(destination.getvalue()), delimiter=";"))
         self.assertEqual(len(lignes), 3)  # en-tête + 2 compétiteurs (catégories différentes)
 
     def test_categories_triees_alphabetiquement(self):
         destination = io.StringIO()
         exporter_classement_csv(self.classement, destination)
-        lignes = list(csv.reader(io.StringIO(destination.getvalue())))
+        lignes = list(csv.reader(io.StringIO(destination.getvalue()), delimiter=";"))
         categories = [ligne[0] for ligne in lignes[1:]]
         self.assertEqual(categories, sorted(categories))
 
     def test_valeurs_dune_ligne(self):
         destination = io.StringIO()
         exporter_classement_csv(self.classement, destination)
-        lignes = list(csv.reader(io.StringIO(destination.getvalue())))
+        lignes = list(csv.reader(io.StringIO(destination.getvalue()), delimiter=";"))
         ligne_fr1 = next(ligne for ligne in lignes[1:] if ligne[2] == "FR-1")
         self.assertEqual(ligne_fr1[0], "AMBB-R")  # categorie
         self.assertEqual(ligne_fr1[1], "1")  # rang
@@ -71,14 +71,14 @@ class TestExporterClassementCsv(unittest.TestCase):
     def test_classement_vide_donne_seulement_lentete(self):
         destination = io.StringIO()
         exporter_classement_csv({}, destination)
-        lignes = list(csv.reader(io.StringIO(destination.getvalue())))
+        lignes = list(csv.reader(io.StringIO(destination.getvalue()), delimiter=";"))
         self.assertEqual(len(lignes), 1)
 
     def test_export_podium_seulement(self):
         podium = podium_par_categorie(self.classement)
         destination = io.StringIO()
         exporter_classement_csv(podium, destination)
-        lignes = list(csv.reader(io.StringIO(destination.getvalue())))
+        lignes = list(csv.reader(io.StringIO(destination.getvalue()), delimiter=";"))
         self.assertEqual(len(lignes), 3)  # les 2 sont déjà dans le top 3 ici
 
 
@@ -113,7 +113,7 @@ class TestExporterClassementGlobalCsv(unittest.TestCase):
     def test_valeurs_dune_ligne(self):
         destination = io.StringIO()
         exporter_classement_global_csv([self.epreuve1, self.epreuve2], self.classement, destination)
-        lignes = list(csv.reader(io.StringIO(destination.getvalue())))
+        lignes = list(csv.reader(io.StringIO(destination.getvalue()), delimiter=";"))
         ligne_fr1 = next(ligne for ligne in lignes[1:] if ligne[2] == "FR-1")
         # categorie, rang, id_federal, nom, prenom, epr1, epr2, total, x
         self.assertEqual(ligne_fr1[5], "260")

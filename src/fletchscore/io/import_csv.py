@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import TextIO
 
+from fletchscore.io.ecriture_csv import ecrire_csv
 from fletchscore.models import Club, Competiteur, Sexe
 from fletchscore.storage import db
 
@@ -150,12 +151,6 @@ def _lire_date(texte: str) -> date:
     if "/" in texte:
         return datetime.strptime(texte, "%d/%m/%Y").date()
     return date.fromisoformat(texte)
-
-
-def _ouvrir_ecriture(destination: str | TextIO) -> TextIO:
-    if isinstance(destination, str):
-        return open(destination, "w", encoding="utf-8", newline="")
-    return destination
 
 
 _ENTETE_CLUBS = ["code_club", "nom", "ville"]
@@ -338,41 +333,28 @@ def exporter_clubs_csv(clubs: list[Club], destination: str | TextIO) -> None:
     """Exporte les clubs au même format que celui attendu par
     ``import_clubs`` -- un fichier exporté ici se réimporte tel quel,
     ailleurs ou après correction dans un tableur."""
-    fichier = _ouvrir_ecriture(destination)
-    try:
-        redacteur = csv.writer(fichier)
-        redacteur.writerow(_ENTETE_CLUBS)
-        for club in clubs:
-            redacteur.writerow([club.code_club, club.nom, club.ville])
-    finally:
-        if isinstance(destination, str):
-            fichier.close()
+    ecrire_csv(
+        destination,
+        [_ENTETE_CLUBS, *([club.code_club, club.nom, club.ville] for club in clubs)],
+    )
 
 
 def exporter_competiteurs_csv(competiteurs: list[Competiteur], destination: str | TextIO) -> None:
     """Exporte les compétiteurs au même format que celui attendu par
     ``import_competiteurs`` -- même principe que ``exporter_clubs_csv``."""
-    fichier = _ouvrir_ecriture(destination)
-    try:
-        redacteur = csv.writer(fichier)
-        redacteur.writerow(_ENTETE_COMPETITEURS)
-        for competiteur in competiteurs:
-            redacteur.writerow(
-                [
-                    competiteur.id_federal,
-                    competiteur.nom,
-                    competiteur.prenom,
-                    competiteur.code_club,
-                    competiteur.sexe.value,
-                    competiteur.date_naissance.isoformat(),
-                    competiteur.code_style,
-                    (
-                        competiteur.licence_valide_jusqu_au.isoformat()
-                        if competiteur.licence_valide_jusqu_au
-                        else ""
-                    ),
-                ]
-            )
-    finally:
-        if isinstance(destination, str):
-            fichier.close()
+    lignes: list[list[str]] = [_ENTETE_COMPETITEURS]
+    for competiteur in competiteurs:
+        licence = competiteur.licence_valide_jusqu_au
+        lignes.append(
+            [
+                competiteur.id_federal,
+                competiteur.nom,
+                competiteur.prenom,
+                competiteur.code_club,
+                competiteur.sexe.value,
+                competiteur.date_naissance.isoformat(),
+                competiteur.code_style,
+                licence.isoformat() if licence else "",
+            ]
+        )
+    ecrire_csv(destination, lignes)
