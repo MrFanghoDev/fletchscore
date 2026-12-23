@@ -64,6 +64,10 @@ l'[architecture](cahier-des-charges/architecture.rst) et le
   traité comme un no-op (`ignorees`), pas une erreur -- réimporter le
   même `clubs.csv` d'une session à l'autre ne doit pas être bloquant.
   (`io/import_csv.py`)
+  La *forme* du fichier est en revanche acceptée telle qu'un tableur en
+  français la produit (issue #56) : `;` ou `,`, UTF-8 sinon Windows-1252,
+  dates `JJ/MM/AAAA` (jour d'abord, jamais mois d'abord). Un fichier
+  illisible donne une erreur dans le rapport, jamais une exception.
 
 - **`config/` n'est pas embarqué par `fletchscore.spec`.** Il l'était
   avant l'issue #53 (d'où `config/README.md`, qui gardait le dossier suivi

@@ -32,9 +32,13 @@ Si un écran reste vide, regarde l'écran **Journal** et signale le problème
 L'import CSV ne marche pas
 =============================
 
-- **« Colonne(s) manquante(s) »** : le fichier est sans doute séparé par
-  des points-virgules, ou la première ligne n'a pas les bons noms.
-- **Rien ne se passe** : le fichier n'est sans doute pas encodé en UTF-8.
+Le rapport affiché sous les boutons dit pourquoi :
+
+- **« Colonne(s) manquante(s) »** : la première ligne n'a pas les bons noms.
+  Le message rappelle ceux qui sont attendus.
+- **« ce n'est pas un fichier CSV lisible »** : c'est sans doute un classeur
+  Excel. Enregistre-le au format « CSV UTF-8 ».
+- **« fichier introuvable »** : vérifie le chemin et le nom du fichier.
 
 Voir :doc:`importer-archers`.
 

@@ -250,7 +250,7 @@ Formats d'import / export
 
    .. tab-item:: Référentiels
 
-      Fichiers CSV (virgules, UTF-8), une ligne = un enregistrement. Le
+      Fichiers CSV, une ligne = un enregistrement. Le
       mode d'emploi est dans :doc:`../guide-utilisateur/importer-archers` :
 
       - ``clubs.csv`` — ``code_club``, ``nom``, ``ville``

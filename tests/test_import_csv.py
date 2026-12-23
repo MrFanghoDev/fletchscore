@@ -1,4 +1,6 @@
 import io
+import os
+import tempfile
 import unittest
 from datetime import date
 
@@ -314,6 +316,97 @@ class TestExporterCompetiteursCsv(unittest.TestCase):
         self.assertTrue(rapport.succes)
         self.assertEqual(db.get_competiteur(conn, "FR-1"), competiteur)
         conn.close()
+
+
+class TestFichiersDeTableur(unittest.TestCase):
+    """Fichiers réels sur disque, comme les produit un tableur (issue #56)."""
+
+    def setUp(self):
+        self.conn = db.connect(":memory:")
+        self.addCleanup(self.conn.close)
+        db.init_schema(self.conn)
+        dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(dossier.cleanup)
+        self.chemin = os.path.join(dossier.name, "fichier.csv")
+
+    def _ecrire(self, contenu: bytes) -> str:
+        with open(self.chemin, "wb") as fichier:
+            fichier.write(contenu)
+        return self.chemin
+
+    def test_csv_excel_francais(self):
+        """Points-virgules, Windows-1252, fins de ligne Windows, ligne vide."""
+        texte = "code_club;nom;ville\r\n77123;Les Aigles, été;Orléans\r\n;;\r\n"
+        rapport = import_clubs(self.conn, self._ecrire(texte.encode("cp1252")))
+        self.assertTrue(rapport.succes, rapport.erreurs)
+        self.assertEqual((rapport.importees, rapport.lignes_traitees), (1, 1))
+        self.assertEqual(
+            db.get_club(self.conn, "77123"), Club("77123", "Les Aigles, été", "Orléans")
+        )
+
+    def test_utf8_avec_et_sans_marque(self):
+        for encodage, code in (("utf-8", "1"), ("utf-8-sig", "2")):
+            for separateur in ",;":
+                with self.subTest(encodage=encodage, separateur=separateur):
+                    texte = f"code_club,nom\n{code}{ord(separateur)},Été\n"
+                    contenu = texte.replace(",", separateur).encode(encodage)
+                    rapport = import_clubs(self.conn, self._ecrire(contenu))
+                    self.assertEqual(rapport.importees, 1, rapport.erreurs)
+                    club = db.get_club(self.conn, f"{code}{ord(separateur)}")
+                    self.assertEqual(club.nom, "Été")
+
+    def test_entete_avec_majuscules_et_espaces(self):
+        rapport = import_clubs(self.conn, io.StringIO("Code_Club ; NOM\n77123;Aigles\n"))
+        self.assertEqual(rapport.importees, 1, rapport.erreurs)
+
+    def test_dates_francaises(self):
+        db.seed_referentiel_styles(self.conn)
+        db.insert_club(self.conn, Club("77123", "Aigles"))
+        texte = (
+            "id_federal;nom;prenom;code_club;sexe;date_naissance;code_style;"
+            "licence_valide_jusqu_au\n"
+            "FR-1;Dupont;Marie;77123;F;04/03/1995;BB-R;31/12/2026\n"
+            "FR-2;Durand;Luc;77123;M;31/02/1995;BB-R;\n"
+        )
+        rapport = import_competiteurs(self.conn, io.StringIO(texte))
+        archer = db.get_competiteur(self.conn, "FR-1")
+        self.assertEqual(archer.date_naissance, date(1995, 3, 4))
+        self.assertEqual(archer.licence_valide_jusqu_au, date(2026, 12, 31))
+        self.assertEqual([e.numero_ligne for e in rapport.erreurs], [3])
+        self.assertIn("JJ/MM/AAAA", rapport.erreurs[0].message)
+
+    def test_fichier_illisible_donne_un_message(self):
+        cas = {
+            "classeur xlsx": b"PK\x03\x04\x00\x00",
+            "utf-16": "code_club;nom\n1;A\n".encode("utf-16"),
+            "octet inconnu": b"code_club;nom\n1;\x81\n",
+        }
+        for nom, contenu in cas.items():
+            for importer in (import_clubs, import_competiteurs):
+                with self.subTest(nom, importer=importer.__name__):
+                    rapport = importer(self.conn, self._ecrire(contenu))
+                    self.assertIn("CSV UTF-8", rapport.erreurs[0].message)
+        self.assertEqual(db.list_clubs(self.conn), [])
+
+    def test_fichier_introuvable_ou_dossier(self):
+        rapport = import_clubs(self.conn, self.chemin)
+        self.assertIn("introuvable", rapport.erreurs[0].message)
+        rapport = import_clubs(self.conn, os.path.dirname(self.chemin))
+        self.assertIn("impossible de lire", rapport.erreurs[0].message)
+
+    def test_fichier_abime_n_est_pas_importe_a_moitie(self):
+        texte = "code_club,nom\n1,A\n2," + "x" * 200_000 + "\n"
+        rapport = import_clubs(self.conn, io.StringIO(texte))
+        self.assertIn("abîmé", rapport.erreurs[0].message)
+        self.assertEqual(db.list_clubs(self.conn), [])
+
+    def test_colonne_manquante_rappelle_l_entete_attendue(self):
+        rapport = import_clubs(self.conn, io.StringIO("code;nom\n1;A\n"))
+        self.assertIn("code_club;nom;ville", rapport.erreurs[0].message)
+
+    def test_colonnes_en_trop_ignorees(self):
+        rapport = import_clubs(self.conn, io.StringIO("code_club;nom\n1;A;x;y\n"))
+        self.assertEqual(rapport.importees, 1, rapport.erreurs)
 
 
 if __name__ == "__main__":

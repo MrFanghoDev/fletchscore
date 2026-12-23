@@ -12,6 +12,9 @@ que l'import correspondant -- un fichier exporté ici se réimporte tel
 quel (round-trip garanti), utile pour sauvegarder, partager avec un
 autre club, ou corriger dans un tableur puis réimporter.
 
+L'import accepte ce que produit un tableur en français : points-virgules,
+encodage Windows-1252, dates JJ/MM/AAAA (fletchscore#56).
+
 Toutes les fonctions acceptent soit un chemin de fichier (str), soit un
 objet texte déjà ouvert (io.StringIO en test, un fichier uploadé...) --
 ça évite de dépendre du système de fichiers réel dans les tests
@@ -21,9 +24,10 @@ unitaires.
 from __future__ import annotations
 
 import csv
+import io
 import sqlite3
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import TextIO
 
 from fletchscore.models import Club, Competiteur, Sexe
@@ -68,10 +72,84 @@ def formater_rapport(rapport: RapportImport) -> str:
     return "\n".join(lignes)
 
 
-def _ouvrir(source: str | TextIO) -> TextIO:
-    if isinstance(source, str):
-        return open(source, encoding="utf-8-sig", newline="")
-    return source
+class _FichierIllisible(Exception):
+    """Fichier impossible à lire ; le message est destiné à l'organisateur."""
+
+
+def _lire_texte(source: str | TextIO) -> str:
+    """Contenu du fichier : UTF-8, sinon Windows-1252 (Excel en français)."""
+    if not isinstance(source, str):
+        return source.read()
+    try:
+        with open(source, "rb") as fichier:
+            contenu = fichier.read()
+    except FileNotFoundError:
+        raise _FichierIllisible(f"fichier introuvable : {source}") from None
+    except OSError as erreur:
+        raise _FichierIllisible(
+            f"impossible de lire {source} ({erreur.strerror or erreur})"
+        ) from None
+
+    # Classeur Excel/LibreOffice (archive zip) ou texte UTF-16 : Windows-1252
+    # les décoderait en charabia plutôt que d'échouer.
+    if not contenu.startswith(b"PK") and b"\0" not in contenu:
+        for encodage in ("utf-8-sig", "cp1252"):
+            try:
+                return contenu.decode(encodage)
+            except UnicodeDecodeError:
+                continue
+    raise _FichierIllisible(
+        "ce n'est pas un fichier CSV lisible -- dans ton tableur, choisis "
+        "« Enregistrer sous », puis le format « CSV UTF-8 »"
+    )
+
+
+def _lire_lignes(
+    source: str | TextIO, entete: list[str], obligatoires: set[str], rapport: RapportImport
+) -> list[tuple[int, dict[str, str]]]:
+    """Lignes de données non vides, avec leur numéro. Si le fichier entier est
+    inutilisable, note l'erreur dans le rapport et ne renvoie rien."""
+    try:
+        texte = _lire_texte(source)
+        premiere_ligne = texte.partition("\n")[0]
+        separateur = ";" if premiere_ligne.count(";") > premiere_ligne.count(",") else ","
+        lecteur = csv.DictReader(
+            io.StringIO(texte, newline=""), delimiter=separateur, restkey="", restval=""
+        )
+        lecteur.fieldnames = [nom.strip().lower() for nom in lecteur.fieldnames or []]
+        # Tout est lu avant d'importer : un fichier abîmé n'est pas importé à moitié.
+        lignes = list(enumerate(lecteur, start=2))
+    except _FichierIllisible as erreur:
+        rapport.erreurs.append(ErreurImport(1, str(erreur)))
+        return []
+    except csv.Error as erreur:
+        rapport.erreurs.append(ErreurImport(1, f"fichier CSV abîmé ({erreur})"))
+        return []
+
+    manquantes = obligatoires - set(lecteur.fieldnames)
+    if manquantes:
+        rapport.erreurs.append(
+            ErreurImport(
+                1,
+                f"Colonne(s) manquante(s) : {', '.join(sorted(manquantes))} -- "
+                f"première ligne attendue : {separateur.join(entete)}",
+            )
+        )
+        return []
+
+    # Un tableur ajoute parfois des lignes sans contenu (";;;") en fin de fichier.
+    return [
+        (numero, ligne)
+        for numero, ligne in lignes
+        if any(valeur.strip() for colonne, valeur in ligne.items() if colonne)
+    ]
+
+
+def _lire_date(texte: str) -> date:
+    """AAAA-MM-JJ, ou JJ/MM/AAAA comme l'écrit un tableur en français."""
+    if "/" in texte:
+        return datetime.strptime(texte, "%d/%m/%Y").date()
+    return date.fromisoformat(texte)
 
 
 def _ouvrir_ecriture(destination: str | TextIO) -> TextIO:
@@ -108,52 +186,36 @@ def import_clubs(conn: sqlite3.Connection, source: str | TextIO) -> RapportImpor
     """Importe clubs.csv -- colonnes attendues : code_club, nom, ville
     (ville optionnelle)."""
     rapport = RapportImport()
-    fichier = _ouvrir(source)
-    try:
-        lecteur = csv.DictReader(fichier)
-        colonnes_manquantes = _COLONNES_CLUBS - set(lecteur.fieldnames or [])
-        if colonnes_manquantes:
+    codes_vus_dans_ce_fichier: set[str] = set()
+    for numero_ligne, ligne in _lire_lignes(source, _ENTETE_CLUBS, _COLONNES_CLUBS, rapport):
+        rapport.lignes_traitees += 1
+        code_club = (ligne.get("code_club") or "").strip()
+        nom = (ligne.get("nom") or "").strip()
+        ville = (ligne.get("ville") or "").strip()
+
+        if not code_club:
+            rapport.erreurs.append(ErreurImport(numero_ligne, "code_club manquant ou vide"))
+            continue
+        if not nom:
+            rapport.erreurs.append(ErreurImport(numero_ligne, "nom manquant ou vide"))
+            continue
+        if code_club in codes_vus_dans_ce_fichier:
             rapport.erreurs.append(
                 ErreurImport(
-                    numero_ligne=1,
-                    message=f"Colonne(s) manquante(s) : {', '.join(sorted(colonnes_manquantes))}",
+                    numero_ligne,
+                    f"code_club '{code_club}' apparaît plusieurs fois dans ce fichier",
                 )
             )
-            return rapport
+            continue
 
-        codes_vus_dans_ce_fichier: set[str] = set()
-        for numero_ligne, ligne in enumerate(lecteur, start=2):
-            rapport.lignes_traitees += 1
-            code_club = (ligne.get("code_club") or "").strip()
-            nom = (ligne.get("nom") or "").strip()
-            ville = (ligne.get("ville") or "").strip()
-
-            if not code_club:
-                rapport.erreurs.append(ErreurImport(numero_ligne, "code_club manquant ou vide"))
-                continue
-            if not nom:
-                rapport.erreurs.append(ErreurImport(numero_ligne, "nom manquant ou vide"))
-                continue
-            if code_club in codes_vus_dans_ce_fichier:
-                rapport.erreurs.append(
-                    ErreurImport(
-                        numero_ligne,
-                        f"code_club '{code_club}' apparaît plusieurs fois dans ce fichier",
-                    )
-                )
-                continue
-
-            if db.get_club(conn, code_club) is not None:
-                rapport.ignorees += 1
-                codes_vus_dans_ce_fichier.add(code_club)
-                continue
-
-            db.insert_club(conn, Club(code_club, nom, ville))
+        if db.get_club(conn, code_club) is not None:
+            rapport.ignorees += 1
             codes_vus_dans_ce_fichier.add(code_club)
-            rapport.importees += 1
-    finally:
-        if isinstance(source, str):
-            fichier.close()
+            continue
+
+        db.insert_club(conn, Club(code_club, nom, ville))
+        codes_vus_dans_ce_fichier.add(code_club)
+        rapport.importees += 1
 
     return rapport
 
@@ -167,32 +229,16 @@ def import_competiteurs(conn: sqlite3.Connection, source: str | TextIO) -> Rappo
     respectifs -- une ligne qui en référence un absent est rejetée, pas
     corrigée automatiquement (voir docstring du module)."""
     rapport = RapportImport()
-    fichier = _ouvrir(source)
-    try:
-        lecteur = csv.DictReader(fichier)
-        colonnes_manquantes = _COLONNES_COMPETITEURS - set(lecteur.fieldnames or [])
-        if colonnes_manquantes:
-            rapport.erreurs.append(
-                ErreurImport(
-                    numero_ligne=1,
-                    message=f"Colonne(s) manquante(s) : {', '.join(sorted(colonnes_manquantes))}",
-                )
-            )
-            return rapport
-
-        ids_vus_dans_ce_fichier: set[str] = set()
-        for numero_ligne, ligne in enumerate(lecteur, start=2):
-            rapport.lignes_traitees += 1
-            erreur = _valider_et_inserer_competiteur(
-                conn, ligne, numero_ligne, ids_vus_dans_ce_fichier
-            )
-            if erreur is not None:
-                rapport.erreurs.append(erreur)
-                continue
-            rapport.importees += 1
-    finally:
-        if isinstance(source, str):
-            fichier.close()
+    ids_vus_dans_ce_fichier: set[str] = set()
+    for numero_ligne, ligne in _lire_lignes(
+        source, _ENTETE_COMPETITEURS, _COLONNES_COMPETITEURS, rapport
+    ):
+        rapport.lignes_traitees += 1
+        erreur = _valider_et_inserer_competiteur(conn, ligne, numero_ligne, ids_vus_dans_ce_fichier)
+        if erreur is not None:
+            rapport.erreurs.append(erreur)
+            continue
+        rapport.importees += 1
 
     return rapport
 
@@ -235,21 +281,21 @@ def _valider_et_inserer_competiteur(
         return ErreurImport(numero_ligne, f"sexe invalide '{sexe_brut}' -- attendu 'F' ou 'M'")
 
     try:
-        date_naissance = date.fromisoformat(date_naissance_brute)
+        date_naissance = _lire_date(date_naissance_brute)
     except ValueError:
         return ErreurImport(
             numero_ligne,
-            f"date_naissance invalide '{date_naissance_brute}' -- format attendu AAAA-MM-JJ",
+            f"date_naissance invalide '{date_naissance_brute}' -- format attendu AAAA-MM-JJ ou JJ/MM/AAAA",
         )
 
     licence_valide_jusqu_au: date | None = None
     if licence_brute:
         try:
-            licence_valide_jusqu_au = date.fromisoformat(licence_brute)
+            licence_valide_jusqu_au = _lire_date(licence_brute)
         except ValueError:
             return ErreurImport(
                 numero_ligne,
-                f"licence_valide_jusqu_au invalide '{licence_brute}' -- format attendu AAAA-MM-JJ",
+                f"licence_valide_jusqu_au invalide '{licence_brute}' -- format attendu AAAA-MM-JJ ou JJ/MM/AAAA",
             )
 
     if not code_club:

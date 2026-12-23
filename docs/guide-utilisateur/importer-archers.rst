@@ -46,7 +46,7 @@ competiteurs.csv
    * - ``sexe``
      - ``F`` ou ``M``
    * - ``date_naissance``
-     - Année-mois-jour : ``1995-03-14``
+     - ``1995-03-14`` ou ``14/03/1995`` (jour, mois, année)
    * - ``code_style``
      - Un des 12 codes de :doc:`../cahier-des-charges/regles-metier`
    * - ``licence_valide_jusqu_au``
@@ -55,10 +55,12 @@ competiteurs.csv
 Enregistrer depuis un tableur
 ================================
 
-Le fichier doit être au format CSV, séparé par des **virgules** et encodé
-en **UTF-8**. Avec LibreOffice, ces deux choix sont proposés au moment
-d'enregistrer en CSV. Un tableur réglé en français utilise souvent des
-points-virgules : l'import répond alors « Colonne(s) manquante(s) ».
+Choisis « Enregistrer sous », puis un format **CSV**. Si ton tableur propose
+« CSV UTF-8 », prends celui-là. Virgules ou points-virgules, dates en
+``1995-03-14`` ou en ``14/03/1995`` : FletchScore reconnaît les deux.
+
+Un classeur Excel ou LibreOffice (``.xlsx``, ``.ods``) ne peut pas être importé
+directement.
 
 Ce que dit le rapport
 ========================
