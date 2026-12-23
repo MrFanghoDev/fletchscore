@@ -4,7 +4,7 @@
 Les écrans
 ===========================================
 
-FletchScore s'organise en 8 écrans, accessibles depuis la barre
+FletchScore s'organise en 9 écrans, accessibles depuis la barre
 latérale. Le thème (clair/sombre) et la version installée sont affichés
 en bas de cette barre.
 
@@ -111,16 +111,15 @@ Compétiteurs
    liste avec les actions RGPD (🕒/🗑/❌).
 
 En haut : 4 boutons -- **Importer**/**Exporter** clubs.csv et
-competiteurs.csv (voir :doc:`../cahier-des-charges/modele-donnees` pour
-le format exact des colonnes). Une zone de texte juste en dessous
+competiteurs.csv (format des colonnes :
+:doc:`importer-archers`). Une zone de texte juste en dessous
 affiche le rapport de la dernière action (lignes importées, ignorées,
 ou exportées).
 
 Juste au-dessus de la liste des compétiteurs, un bouton
 **🕒 Inactifs (RGPD)** ouvre la liste de ceux dont la dernière
 inscription remonte à plus de 3 ans (voir
-:doc:`../cahier-des-charges/securite`, section "Conservation des
-données") -- un bouton **🗑** sur chacun permet de les anonymiser
+:doc:`../cahier-des-charges/rgpd`) -- un bouton **🗑** sur chacun permet de les anonymiser
 directement depuis cette fenêtre, un par un. Rien d'automatique :
 personne n'apparaît nulle part tant que ce bouton n'est pas
 explicitement ouvert.
@@ -147,7 +146,7 @@ Enfin, la liste de tous les compétiteurs enregistrés, avec un bouton
    un classement peut-être déjà publié ou imprimé. La ligne reste donc
    visible dans les classements, juste sous un nom anonymisé.
 
-   ``id_federal`` (le numéro de licence fédérale) est conservé comme
+   Le numéro de licence fédérale est conservé comme
    identifiant technique -- ce n'est donc pas une anonymisation complète
    au sens strict (la fédération pourrait toujours faire le lien via ce
    numéro dans son propre système), mais les données les plus
@@ -240,8 +239,8 @@ compétiteur affichera un avertissement "connexion non sécurisée" à
 accepter manuellement une fois, normal pour ce type de certificat),
 **cochée par défaut** (RGPD/article 32 -- sinon les données qui
 transitent sur le wifi du club -- noms, scores, cookies de session --
-sont en clair ; décochable si besoin, ex. si la bibliothèque
-``cryptography`` n'est pas disponible, auquel cas la case est grisée),
+sont en clair ; décochable si besoin, si la case est grisée, c'est
+que l'installation est incomplète),
 et un bouton **Démarrer le serveur** / **Arrêter le serveur**. Une fois
 démarré, l'adresse à donner aux compétiteurs s'affiche (à taper dans le
 navigateur de leur téléphone, sur le même wifi que le club).
@@ -360,6 +359,13 @@ peux aussi le **changer** ou **supprimer la protection** -- les deux
 actions redemandent le mot de passe actuel, pour qu'une session laissée
 ouverte ne suffise pas à elle seule à désactiver la protection.
 
+Journal
+==========
+
+Ce que FletchScore a noté pendant son fonctionnement, erreurs comprises. À
+consulter, ou à joindre, quand tu signales un problème -- après avoir retiré
+les noms des archers. Le bouton **Actualiser** relit le fichier.
+
 Aide
 =======
 
@@ -372,14 +378,6 @@ Aide
 Un résumé du mode d'emploi de chaque écran, directement dans
 l'application, plus un bouton qui ouvre cette documentation complète
 dans le navigateur.
-
-.. note::
-
-   Cet écran reste volontairement en texte seul, sans image embarquée
-   dans l'application (contrairement à cette documentation en ligne) --
-   éviter d'alourdir le paquet distribué (pip, exécutables PyInstaller)
-   pour un contenu déjà disponible en un clic via "Ouvrir la
-   documentation en ligne".
 
 Corriger un score, départager une égalité
 =============================================

@@ -18,14 +18,14 @@ Fontaine le Port).
 
 ## Ce que ça fait
 
-- Enregistrement des scores par compétiteur, volée par volée
+- Enregistrement du score final de chaque compétiteur, par épreuve
 - Classements et podiums automatiques par catégorie (sexe, âge, style)
 - Export Excel / PDF / CSV
 - Vue compétiteur web (QR code) pour proposer un score, soumis à
   validation de l'organisateur, y compris pour un tiers (procuration)
 
-Voir le [cahier des charges complet](docs/cahier-des-charges/index.rst)
-pour le détail.
+Pour s'en servir : [guide utilisateur](https://mrfanghodev.github.io/fletchscore/guide-utilisateur/index.html).
+Pour y contribuer : [guide développeur](https://mrfanghodev.github.io/fletchscore/dev-guide/index.html).
 
 ## Installation
 
@@ -63,8 +63,7 @@ correspondant à ton système (`FletchScore-<version>-windows.zip` ou
 `FletchScore.exe` (Windows) ou `./FletchScore` (Linux) depuis le dossier
 extrait. Depuis la v0.4.3, l'archive ne contient que l'exécutable et un
 dossier `_internal/` (le programme lui-même : ne pas y toucher) ; la base `fletchscore.db` et le
-dossier `config/` sont créés à l'usage dans le dossier depuis lequel tu
-lances le programme (donc à côté de l'exécutable si tu double-cliques dessus).
+dossier `config/` sont créés à l'usage à côté de l'exécutable.
 
 **Mise à jour** : décompresse la nouvelle version dans un dossier neuf,
 puis recopie-y `fletchscore.db` et `config/` de l'ancienne. (Avant la
@@ -174,8 +173,9 @@ fois sur GitHub : *Settings → Pages → Source : "GitHub Actions"*.
 
 ## État du projet
 
-v0.1, v0.2 et v0.3 complètes -- 502 tests, tous verts. Voir
-`docs/roadmap.md` pour le détail du plan de développement par version.
+Utilisable, encore jeune : voir les
+[notes de version](https://github.com/MrFanghoDev/fletchscore/releases) et les
+[tickets ouverts](https://github.com/MrFanghoDev/fletchscore/issues).
 
 ## Licence
 

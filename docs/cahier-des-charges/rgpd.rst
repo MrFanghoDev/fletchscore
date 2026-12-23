@@ -1,7 +1,7 @@
 .. _fletchscore-rgpd:
 
 ===========================================
-RGPD -- rôles et obligations
+Données personnelles (RGPD)
 ===========================================
 
 .. admonition:: FletchScore est un outil, pas un responsable de traitement
@@ -10,8 +10,8 @@ RGPD -- rôles et obligations
    FletchScore (le logiciel, ses auteurs, ses contributeurs) ne collecte,
    ne reçoit, ni ne traite lui-même aucune donnée personnelle -- il
    n'existe aucun serveur central, aucune télémétrie, aucun envoi réseau
-   vers un tiers. Toutes les données restent dans le fichier SQLite local
-   du poste organisateur (voir :doc:`architecture`).
+   vers un tiers. Toutes les données restent dans le fichier
+   ``fletchscore.db`` de l'ordinateur de l'organisateur.
 
    Au sens du RGPD, le **responsable de traitement** est le club (ou la
    fédération) qui installe et utilise FletchScore pour organiser ses
@@ -27,40 +27,31 @@ Quelles données, dans quel but, où
 
 .. list-table::
    :header-rows: 1
-   :widths: 25 45 30
+   :widths: 35 65
 
    * - Donnée
      - Finalité
-     - Champ / table
    * - Identité (nom, prénom, date de naissance, sexe)
      - Identifier un compétiteur, calculer sa catégorie d'âge officielle
        (IFAA/FFTL)
-     - ``Competiteur``
    * - Id fédéral, club, licence
      - Rattacher à un club, vérifier la validité d'une licence si la date
-       est renseignée (jamais bloquant, voir :doc:`regles-metier`)
-     - ``Competiteur``
+       est renseignée (jamais bloquant)
    * - Inscriptions, scores (proposés et validés)
      - Objet même de l'application : classement, export fédération
-     - ``Inscription``, ``Score``
-   * - Token d'accès (haché), code court
-     - Authentifier la vue compétiteur web sans mot de passe classique
-       (voir :doc:`securite`) -- seul le hash est stocké, jamais le
-       secret en clair
-     - ``Token``
+   * - Code d'accès
+     - Reconnaître l'archer sur la page compétiteur sans mot de passe --
+       seule une empreinte est enregistrée, jamais le code lui-même
    * - Procurations (qui note pour qui)
      - Autoriser un compétiteur à proposer le score d'un autre, validé
        par l'organisateur
-     - ``Procuration``
    * - Messages envoyés par l'organisateur
      - Communication ponctuelle (retard, information de compétition)
-     - ``Message``
 
 Aucune de ces données n'est envoyée à un tiers, ni utilisée à une fin
 publicitaire ou commerciale. Le fichier ``.db`` ne quitte le poste
 organisateur qu'à l'initiative explicite de ce dernier (export CSV/Excel/
-PDF pour la fédération, sauvegarde d'une compétition -- voir
-:doc:`modele-donnees`).
+PDF pour la fédération, sauvegarde d'une compétition).
 
 Mineurs
 ----------
@@ -88,27 +79,26 @@ Fonctionnalités disponibles pour répondre aux droits RGPD
    * - Droit à l'effacement (article 17)
      - ✅ Disponible
      - Anonymisation d'un compétiteur déjà engagé (garde scores/
-       classements, efface nom/prénom/licence -- voir issue #37) ou
-       suppression complète d'un compétiteur jamais engagé (issue #43).
+       classements, efface nom/prénom/licence) ou
+       suppression complète d'un compétiteur jamais engagé.
        Écran Compétiteurs, boutons 🗑 et ❌.
    * - Droit d'accès (article 15)
      - ✅ Disponible
-     - Page ``/mes-donnees`` côté vue compétiteur web -- récapitule
+     - Lien « Mes données » sur la page compétiteur -- récapitule
        toutes les données détenues sur un compétiteur identifié, toutes
-       compétitions confondues (issue #38).
+       compétitions confondues.
    * - Droit à la portabilité (article 20)
      - ✅ Disponible
-     - Export JSON téléchargeable depuis la même page (``/mes-donnees/
-       export.json``, issue #38).
+     - Fichier (JSON) téléchargeable depuis la même page.
    * - Limitation de la conservation (article 5.1.e)
      - ✅ Disponible
-     - Purge par inactivité (3 ans depuis la dernière inscription,
-       délai documenté et justifié dans :doc:`securite`, issue #40) --
-       déclenchée manuellement par l'organisateur, jamais automatique.
+     - 3 ans sans inscription : le bouton **🕒 Inactifs (RGPD)** de
+       l'écran Compétiteurs liste les archers concernés. Rien n'est effacé
+       sans ton action.
    * - Sécurité du traitement (article 32)
      - ✅ Disponible
-     - HTTPS activé par défaut sur la vue compétiteur (issue #39),
-       authentification par token, voir :doc:`securite`.
+     - Connexion chiffrée (HTTPS) par défaut sur la page compétiteur,
+       accès par code, mot de passe possible à l'ouverture.
    * - Droit de rectification (article 16)
      - 🟡 Partiel
      - Un organisateur peut corriger la fiche d'un compétiteur (écran
@@ -127,11 +117,6 @@ Fonctionnalités disponibles pour répondre aux droits RGPD
      - Obligations documentaires/organisationnelles du responsable de
        traitement (le club), pas des fonctionnalités logicielles --
        FletchScore ne peut pas les remplir à sa place.
-
-Cette page sera mise à jour à mesure que d'autres tickets RGPD avancent
--- voir `le label rgpd sur GitHub
-<https://github.com/MrFanghoDev/fletchscore/issues?q=is%3Aissue+label%3Argpd>`_
-pour l'état courant.
 
 Modèle de notice pour les compétiteurs
 ============================================
@@ -170,6 +155,5 @@ Modèle de notice pour les compétiteurs
 
 .. seealso::
 
-   :doc:`securite` pour le détail technique (durée de conservation,
-   mécanisme d'anonymisation, HTTPS) ; :doc:`modele-donnees` pour le
-   schéma complet des entités et de leurs relations.
+   Pour les développeurs : :doc:`securite` (choix de la durée de
+   conservation, anonymisation, HTTPS) et :doc:`modele-donnees`.

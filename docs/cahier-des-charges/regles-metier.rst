@@ -1,16 +1,56 @@
 .. _fletchscore-regles-metier:
 
-=========================================================
-Règles métier issues du règlement IFAA / FFTL
-=========================================================
+===========================================
+Barèmes et catégories
+===========================================
 
 .. note::
 
-   Ces règles ont été extraites du *IFAA Book of Rules 2021-2022* et
-   confirmées comme identiques en FFTL par le porteur de projet.
+   D'après le *IFAA Book of Rules 2021-2022*, appliqué à l'identique par
+   la FFTL.
 
-Barèmes des rounds Indoor de référence
-=========================================
+Scores maximums
+==================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 15 15 20
+
+   * - Barème dans FletchScore
+     - Flèches
+     - Maximum
+     - X
+   * - Flint Indoor Round
+     - 56
+     - 280
+     - non
+   * - IFAA Indoor Round
+     - 60
+     - 300
+     - oui
+   * - Field ou Hunter Round, 14 cibles
+     - 56
+     - 280
+     - non
+   * - Field ou Hunter Round, 28 cibles
+     - 112
+     - 560
+     - non
+   * - International Round
+     - 60
+     - 300
+     - non
+   * - Expert Field Round, 14 cibles
+     - 56
+     - 280
+     - oui
+   * - Expert Field Round, 28 cibles
+     - 112
+     - 560
+     - oui
+
+Rounds en salle
+==================
 
 .. tab-set::
 
@@ -32,18 +72,8 @@ Barèmes des rounds Indoor de référence
       - Variante « 5-spot » possible : 5 cibles de 16 cm, une flèche par
         spot, score 5 (zone blanche) / 4 (zone bleue).
 
-.. important:: Conséquence pour le modèle de données
-
-   Un barème doit définir : le nombre de séries, le nombre de volées par
-   série, le nombre de flèches par volée, la liste ordonnée des valeurs
-   de zones, et un indicateur de zone de départage (X) séparé du score
-   brut. Voir :doc:`modele-donnees`. Ces champs servent aujourd'hui à
-   calculer les bornes du score final saisi (``score_max``, plafond du
-   nombre de X) -- FletchScore ne valide plus flèche par flèche, voir
-   :doc:`roadmap`.
-
-Barèmes des rounds outdoor à distances marquées
-===================================================
+Rounds en extérieur, distances marquées
+==========================================
 
 .. tab-set::
 
@@ -83,28 +113,16 @@ Barèmes des rounds outdoor à distances marquées
    n'en tirent qu'une (280 points) : chaque round existe en deux barèmes, à
    choisir à la création de l'épreuve.
 
-.. note:: Animal Round et rounds 3-D -- pas encore ajoutés, mais plus bloqués
+.. note:: Animal Round et rounds 3-D
 
-   Le règlement définit aussi l'**Animal Round** (marqué et non marqué)
-   et les rounds **3-D** (Hunting à 1 flèche, Standard à 2 flèches). Leur
-   système de score est complexe : zones "kill"/"wound" à valeur
-   décroissante selon le numéro de la flèche (20/18/16/14/12/10 points),
-   arrêt du tir dès le premier impact (jusqu'à 3 flèches tentées par
-   cible, pas un nombre fixe).
+   Pas encore proposés dans FletchScore.
 
-   FletchScore n'a plus besoin de modéliser ces règles en détail : la
-   saisie se fait au score final, pas flèche par flèche (voir
-   :doc:`roadmap`, "Saisie du score final, pas volée par volée"). Ajouter
-   ces rounds ne demande donc plus qu'un ``Bareme`` avec le bon
-   ``score_max`` (à confirmer précisément dans le règlement) -- pas
-   encore fait, mais ce n'est plus un chantier de moteur de score séparé.
-
-Catégories de compétiteurs (nomenclature officielle)
-========================================================
+Catégories
+=============
 
 Le règlement définit un code combinant **sexe + division d'âge + style de
-tir** (ex. ``AMBB-R`` = Adulte Homme Barebow-Recurve). Ce code sert de
-base au référentiel *styles* et aux catégories de classement.
+tir** (ex. ``AMBB-R`` = Adulte Homme Barebow-Recurve). FletchScore classe
+les archers par catégorie.
 
 L'âge est jugé au **premier jour du tournoi**. Le choix entre Adult, Veteran
 et Senior appartient à l'archer, tournoi par tournoi.
@@ -127,6 +145,8 @@ et Senior appartient à l'archer, tournoi par tournoi.
      - 55 ans et plus *(optionnel, non contraignant)*
    * - Senior
      - 65 ans et plus *(optionnel, non contraignant)*
+
+Les 12 codes de style, à utiliser aussi dans ``competiteurs.csv`` :
 
 .. grid:: 2 3 4 4
    :gutter: 1
@@ -191,14 +211,13 @@ et Senior appartient à l'archer, tournoi par tournoi.
 
       Traditional Recurve
 
-Cas particuliers de score (gérés sur la feuille de match)
-==============================================================
+Cas particuliers, à régler sur la feuille de match
+=====================================================
 
 Ces règles s'appliquent au moment du tir, sous la responsabilité du juge
 sur le pas de tir -- FletchScore reçoit directement le score final déjà
-corrigé de ces cas, il ne les rejoue pas (voir :doc:`roadmap`, "Saisie
-du score final, pas volée par volée"). Seul le départage au classement
-(en bas) est effectivement géré par FletchScore, dans ``scoring/``.
+corrigé de ces cas. Seul le départage des égalités (en bas) se fait dans
+FletchScore, sur l'écran **Classement**.
 
 .. mermaid::
 

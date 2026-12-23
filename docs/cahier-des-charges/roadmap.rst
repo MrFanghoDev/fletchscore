@@ -24,8 +24,8 @@ User stories (MVP priorisé)
      - **organisateur**, j'inscris les compétiteurs présents aux
        épreuves du jour.
    * - 4
-     - **organisateur**, je saisis les scores par compétiteur, volée par
-       volée, avec contrôle des valeurs possibles selon le barème.
+     - **organisateur**, je saisis le score final de chaque compétiteur,
+       avec contrôle du maximum selon le barème.
    * - 5
      - **organisateur**, je consulte un classement live par catégorie,
        avec départage automatique au X.
@@ -59,14 +59,6 @@ Points restant à trancher
 
    Existe-t-il un modèle Excel imposé (colonnes attendues) à caler dès
    le départ ?
-
-.. dropdown:: Vue compétiteur v1 — proposition ou lecture seule ?
-   :color: warning
-   :icon: alert
-
-   Proposition de score dès le MVP, ou d'abord une version lecture seule
-   (consultation du classement) pour sortir un premier périmètre plus
-   simple ?
 
 Points tranchés
 ===================

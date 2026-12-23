@@ -25,6 +25,36 @@ Pydroid 3 (Android) -- contrainte réelle du club, pas de PC disponible à
 l'origine du projet. En cas de doute, privilégier la stdlib ou un repli
 pur Python.
 
+Puis ``fletchscore``, ou ``python3 -m fletchscore``. Sur Pydroid 3 : cloner
+avec GitSync, puis la même commande ``pip`` dans son terminal (voir
+CONTRIBUTING.md).
+
+Essayer la version de développement (TestPyPI)
+--------------------------------------------------
+
+Publiée à chaque push sur ``master`` qui touche au code. Sans
+``--extra-index-url``, ``pip`` cherche aussi les dépendances sur TestPyPI et
+échoue (``Could not find a version that satisfies the requirement``) :
+
+.. code-block:: bash
+
+   pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ fletchscore
+
+Construire cette documentation
+----------------------------------
+
+.. code-block:: bash
+
+   sphinx-build -b html docs docs/_build/html
+
+Elle a deux publics, **à ne pas mélanger** : « Utiliser FletchScore »
+(organisateur, sans jargon ni commande inutile) et « Développer
+FletchScore ». Une page va d'un seul côté ; l'autre peut y renvoyer.
+
+Le site n'est publié que sur un tag. Sur un fork, régler **Settings > Pages >
+Source : "GitHub Actions"** et vérifier qu'aucune règle de **Settings >
+Environments > github-pages** ne bloque les tags.
+
 Lancer les tests
 =====================
 
@@ -116,8 +146,7 @@ En résumé :
   dépendance à la GUI ni au stockage -- bon point de départ pour
   modifier une règle de calcul.
 - ``docs/`` : cette documentation (Sphinx + reStructuredText, avec
-  quelques pages en Markdown/MyST pour ``roadmap.md``/``architecture.md``
-  -- voir :doc:`../index`).
+  l'historique en Markdown : :doc:`../roadmap` et :doc:`../architecture`).
 
 Voir aussi :doc:`../api-reference` pour le détail de chaque module
 (généré depuis les docstrings).
@@ -136,9 +165,7 @@ Conventions de code
 
 - **Pas de dépendance ajoutée à la légère.** Toute nouvelle dépendance
   doit fonctionner de façon fiable sur Pydroid 3.
-- **Tout en français** : docstrings comme commentaires utilisateur (voir
-  :doc:`../premier-club` -- ancienne règle "docstrings en anglais"
-  abandonnée le 2026-08-06, incohérente avec le reste du projet).
+- **Tout en français** : docstrings comme commentaires.
 - **Un test qui échoue avant livraison n'est pas un problème** -- ne
   jamais le contourner sans comprendre pourquoi.
 - Toute exception imprévue dans un chemin critique (saisie de score,

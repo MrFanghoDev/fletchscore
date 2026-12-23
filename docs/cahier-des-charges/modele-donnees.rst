@@ -183,7 +183,8 @@ Détail des champs
 
 .. dropdown:: Style
 
-   Référentiel **fermé**, pré-rempli avec les 12 codes IFAA (``BB-R``,
+   Référentiel **fermé**, pré-rempli avec les 12 codes IFAA dans
+   ``referentiels/styles.py``, sans import de fichier (``BB-R``,
    ``BB-C``, ``FS-R``, ``FS-C``, ``FU``, ``BH-R``, ``BH-C``, ``BL``,
    ``BU``, ``LB``, ``HB``, ``TR``), modifiable si la FFTL introduit des
    variantes.
@@ -194,7 +195,10 @@ Détail des champs
      (ouverte / clôturée).
    - **Épreuve** : nom, date, type de round (référence un Barème).
    - **Barème** : nombre de séries, volées par série, flèches par volée,
-     valeurs de zones ordonnées, indicateur de zone de départage (X).
+     valeurs de zones ordonnées, indicateur de zone de départage (X). Ces
+     champs servent à borner le score final saisi (``score_max``, plafond
+     du nombre de X), jamais à valider flèche par flèche. Un Animal Round
+     ou un round 3-D ne demande donc qu'un ``Bareme`` avec le bon maximum.
 
 .. dropdown:: EpreuveTemplate (modèle d'épreuve réutilisable)
 
@@ -246,12 +250,10 @@ Formats d'import / export
 
    .. tab-item:: Référentiels
 
-      Trois fichiers CSV/Excel à une seule feuille, une ligne = un
-      enregistrement, sans mise en forme complexe :
+      Fichiers CSV (virgules, UTF-8), une ligne = un enregistrement. Le
+      mode d'emploi est dans :doc:`../guide-utilisateur/importer-archers` :
 
       - ``clubs.csv`` — ``code_club``, ``nom``, ``ville``
-      - ``styles.csv`` — livré pré-rempli avec les codes IFAA, rarement
-        modifié
       - ``competiteurs.csv`` — cf. structure ci-dessus, avec
         ``code_club`` et ``code_style`` en référence
 

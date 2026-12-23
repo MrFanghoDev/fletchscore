@@ -28,6 +28,7 @@ Périmètre fonctionnel
 
    .. tab-item:: ❌ Hors périmètre (v1)
 
+      - Animal Round et rounds 3-D (pas encore de barème).
       - Multi-poste simultané avec écriture concurrente (un seul poste
         organisateur en v1).
       - Application mobile native côté compétiteur (une page web servie

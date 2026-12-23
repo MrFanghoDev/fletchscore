@@ -1,13 +1,11 @@
-# Architecture FletchScore
+# Journal des décisions techniques
 
-Document vivant, mis à jour à chaque changement touchant à un mécanisme
-déjà documenté (voir `CLAUDE.md`, section "filet de fin de session").
+Pourquoi le code est comme il est : chaque décision, dans l'ordre où elle a
+été prise. Certaines ont été révisées plus loin.
 
-Pour le détail complet (modèle de données, flux de validation, sécurité
-des tokens, arborescence du projet), voir le
-[cahier des charges](cahier-des-charges/index.rst) dans la doc
-Sphinx -- ce fichier sert de résumé technique rapide pour qui travaille
-directement sur le code.
+**Pour comprendre le projet tel qu'il est aujourd'hui**, lire plutôt
+l'[architecture](cahier-des-charges/architecture.rst) et le
+[guide développeur](dev-guide/index.rst).
 
 ## Résumé
 
@@ -25,7 +23,7 @@ directement sur le code.
   (créer compétition/épreuve, inscrire, saisir un score final, classement
   live), validations métier, `ErreurMetier` avec messages lisibles.
 - **Deux vues, un seul outil** : GUI organisateur (customtkinter) codée
-  (`gui/`, 10 écrans) ; page web compétiteur servie localement
+  (`gui/`, 9 écrans) ; page web compétiteur servie localement
   (`http.server`) codée aussi (`api/competiteur.py`, v0.2 -- lecture
   seule, demande de rattachement, confirmation de code, messagerie).
 - **Couche `scoring/`** : implémenté (`scoring/classement.py`) --
@@ -34,9 +32,8 @@ directement sur le code.
   `scoring/volee.py` (normalisation flèche par flèche) a existé un temps
   puis a été supprimé -- voir plus bas, "Révision majeure : saisie au
   score final".
-- **Sécurité** *(prévue, pas encore codée)* : voir `SECURITY.md` --
-  authentification par token côté compétiteur, mot de passe/session
-  locale côté organisateur, HTTPS local.
+- **Sécurité** : voir `SECURITY.md` -- code d'accès côté compétiteur, mot
+  de passe facultatif côté organisateur, HTTPS local.
 
 ## Décisions à date
 

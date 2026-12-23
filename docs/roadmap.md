@@ -1,10 +1,10 @@
-# Roadmap FletchScore
+# Journal de développement
 
-**État actuel : v0.1, v0.2 et v0.3 complètes -- 502 tests,
-tous verts, confirmés par la CI sans aucun `skipped`** (y compris les
-tests fpdf2/qrcode, jamais exécutables dans l'environnement de dev
-utilisé ici -- `cryptography`, en revanche, s'y est révélée
-disponible, voir la v0.3 ci-dessous).
+Ce qui a été construit, version par version, jusqu'à la v0.4. **Ce qui reste à
+faire est dans les
+[tickets ouverts](https://github.com/MrFanghoDev/fletchscore/issues)**, et les
+changements récents dans les
+[notes de version](https://github.com/MrFanghoDev/fletchscore/releases).
 
 > **Note de renumérotation** (demande de l'utilisateur) : la v0.2
 > d'origine (vue compétiteur lecture seule) était trop petite pour

@@ -9,8 +9,7 @@ Guide utilisateur
 
    Ce guide s'adresse à l'organisateur qui utilise FletchScore pour
    enregistrer les scores d'une compétition -- pas à un développeur.
-   Pour le détail technique (modèle de données, architecture, règles du
-   règlement), voir le :doc:`../cahier-des-charges/index`.
+   Pour modifier le logiciel, voir le :doc:`../dev-guide/index`.
 
 .. grid:: 1 2 2 3
    :gutter: 3
@@ -19,7 +18,7 @@ Guide utilisateur
       :link: installation
       :link-type: doc
 
-      Installer FletchScore (PyPI, exécutable, ou en développement).
+      Télécharger FletchScore, le lancer, passer à une nouvelle version.
 
    .. grid-item-card:: 🚀 Premiers pas
       :link: premiers-pas
@@ -31,8 +30,26 @@ Guide utilisateur
       :link: ecrans
       :link-type: doc
 
-      Le détail de chaque écran : Accueil, Compétitions, Compétiteurs,
-      Saisie des scores, Classement, Aide.
+      Le détail de chaque écran, les égalités, les copies de sécurité.
+
+   .. grid-item-card:: 📋 Importer les archers
+      :link: importer-archers
+      :link-type: doc
+
+      Préparer les fichiers des clubs et des compétiteurs.
+
+   .. grid-item-card:: 🎯 Barèmes et catégories
+      :link: ../cahier-des-charges/regles-metier
+      :link-type: doc
+
+      Scores maximums, tranches d'âge et codes des styles de tir.
+
+   .. grid-item-card:: 🛡️ Données personnelles
+      :link: ../cahier-des-charges/rgpd
+      :link-type: doc
+
+      Ce que le club doit faire, et un modèle de texte pour informer
+      les archers.
 
    .. grid-item-card:: 🔧 Dépannage
       :link: depannage
@@ -47,4 +64,7 @@ Guide utilisateur
    installation
    premiers-pas
    ecrans
+   importer-archers
+   ../cahier-des-charges/regles-metier
+   ../cahier-des-charges/rgpd
    depannage

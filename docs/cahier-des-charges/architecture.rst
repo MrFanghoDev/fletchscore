@@ -4,14 +4,6 @@
 Architecture technique
 ===========================
 
-.. admonition:: État au moment de la lecture
-   :class: important
-
-   Cette page décrit l'état **réellement construit** (v0.1 et
-   extensions), pas seulement le plan initial -- voir :doc:`roadmap`
-   pour le détail incrément par incrément et les décisions prises en
-   cours de route.
-
 Stack
 ========
 
@@ -33,8 +25,8 @@ Stack
    .. grid-item-card:: 🖥️ customtkinter
       :class-card: sd-text-center
 
-      GUI organisateur : 6 écrans (Accueil, Compétitions, Compétiteurs,
-      Saisie des scores, Classement, Aide).
+      Fenêtre de l'organisateur : 9 écrans, un fichier ``ecran_*.py``
+      chacun.
 
    .. grid-item-card:: 📄 openpyxl / fpdf2
       :class-card: sd-text-center
@@ -43,20 +35,17 @@ Stack
 
 .. note::
 
-   CI/CD : reprise telle quelle de la configuration FletchTime
-   (``test.yml``, ``docs.yml``, ``build.yml`` ; dédup GitHub Pages
-   restreinte aux tags/Release/``workflow_dispatch``). Voir
-   :doc:`roadmap` pour les deux bugs de déclencheur rencontrés et
-   corrigés sur la première vraie Release.
+   CI/CD : ``test.yml``, ``docs.yml`` et ``build.yml``, sur le modèle de
+   FletchTime. Voir le :doc:`../dev-guide/index`.
 
-Vue d'ensemble des flux (v0.1 + v0.2)
-==========================================
+Vue d'ensemble des flux
+==========================
 
 .. mermaid::
 
    flowchart TB
-       subgraph "Poste organisateur (construit, v0.1)"
-           GUI["gui/ (10 écrans)"]
+       subgraph "Poste organisateur"
+           GUI["gui/ (9 écrans)"]
            SERVICES[services.py]
            DB[(SQLite local)]
            SCORING[scoring/]
@@ -70,72 +59,54 @@ Vue d'ensemble des flux (v0.1 + v0.2)
        EXPORT --> PDF[PDF]
        EXPORT --> CSV[CSV]
 
-       subgraph "Vue compétiteur (construite, v0.2)"
+       subgraph "Vue compétiteur"
            WEB["api/competiteur.py\n(http.server, thread séparé)"]
            NAVIGATEUR["Navigateur du compétiteur\n(même wifi que le club)"]
            NAVIGATEUR -->|GET/POST, token optionnel| WEB
        end
 
-       DB -.connexion SQLite dédiée, lecture seule (mode=ro) pour la\nconsultation, écriture pour rattachement/messages.-> WEB
+       DB -.connexion SQLite dédiée, lecture seule pour la\nconsultation, écriture pour accès et propositions.-> WEB
 
-.. admonition:: Vue compétiteur + token/rattachement construits (v0.2)
-   :class: note
+``api/competiteur.py`` sert les pages des compétiteurs : classement en direct,
+demande d'accès, proposition de score, messages, données personnelles. Rien
+n'a d'effet officiel sans validation de l'organisateur.
 
-   ``api/competiteur.py`` sert le classement live (lecture seule), la
-   demande/confirmation de rattachement, la confirmation d'un code
-   d'accès, et une messagerie organisateur → compétiteur (ciblée ou
-   diffusée, via un cookie de session signé HMAC). ``api/organisateur.py``
-   reste un fichier vide -- la proposition de score par le compétiteur
-   et sa validation restent prévues v0.3, voir :doc:`roadmap`.
-
-Arborescence réelle (v0.1)
-================================
+Arborescence
+===============
 
 .. code-block:: text
 
    fletchscore/
    ├── src/fletchscore/
-   │   ├── models/            # Club, Style, Competiteur, Competition,
-   │   │                      # Epreuve, EpreuveTemplate, Bareme,
-   │   │                      # Inscription, Score, Token,
-   │   │                      # DemandeRattachement
+   │   ├── __main__.py         # ligne de commande, point d'entrée
+   │   ├── services.py         # TOUS les cas d'usage organisateur, avec
+   │   │                       # ErreurMetier pour les messages lisibles
+   │   ├── models/             # entités, sans dépendance
    │   ├── storage/
-   │   │   ├── db.py          # schéma SQLite + CRUD, seuls fonctions
-   │   │   │                  # publiques -- pas d'ORM
-   │   │   └── migrations/    # vide -- pas de vrai système de migration
-   │   │                      # pour l'instant (voir dépannage utilisateur)
-   │   ├── referentiels/      # chargement/validation du référentiel styles
-   │   ├── scoring/
-   │   │   └── classement.py  # classement par catégorie + classement
-   │   │                      # global multi-épreuves, départage au X,
-   │   │                      # podium -- isolé, testable sans DB ni GUI
+   │   │   ├── db.py           # schéma SQLite, CRUD et migrations
+   │   │   │                   # (liste MIGRATIONS) -- pas d'ORM
+   │   │   └── copie_auto.py   # copies de sécurité automatiques
+   │   ├── referentiels/       # styles de tir
+   │   ├── scoring/            # classements, testables sans base ni GUI
    │   ├── io/
-   │   │   ├── import_csv.py  # import ET export CSV des référentiels
-   │   │   └── export/        # classement : par épreuve et global
-   │   │       ├── csv.py
-   │   │       ├── excel.py
-   │   │       └── pdf.py
-   │   ├── services.py        # TOUS les cas d'usage organisateur --
-   │   │                      # seule couche connue à la fois de gui/ et
-   │   │                      # des tests ; ErreurMetier pour les messages
-   │   │                      # lisibles par l'organisateur
+   │   │   ├── import_csv.py   # import ET export des clubs et archers
+   │   │   ├── sauvegarde_competition.py  # une compétition en .json
+   │   │   └── export/         # classements : csv, excel, pdf
    │   ├── gui/
-   │   │   ├── app.py               # fenêtre principale, navigation
-   │   │   ├── config.py            # préférences GUI (thème), atomique
-   │   │   ├── robustesse.py        # absence d'affichage, Ctrl+C/kill
-   │   │   ├── dialogue_fichier.py  # sélecteur de chemin maison (pas
-   │   │   │                        # tkinter.filedialog -- bug Pydroid)
-   │   │   └── ecran_*.py           # un fichier par écran
-   │   ├── api/
-   │   │   ├── competiteur.py        # serveur HTTP (v0.2 -- classement,
-   │   │   │                         # rattachement, messagerie)
-   │   │   └── organisateur.py       # squelette vide -- v0.3
-   │   └── __main__.py         # argparse (-h, -V, -v, -d, --db, --http-port)
-   ├── tests/                  # ~250 tests -- voir :doc:`roadmap`
-   ├── exemples/                # CSV d'exemple pour tests manuels
-   ├── branding/                # logo (svg, png, ico)
-   ├── docs/                   # Sphinx (ce site) + sphinx-design + mermaid
-   └── .github/workflows/       # test.yml, docs.yml, build.yml
+   │   │   ├── app.py          # fenêtre principale, navigation
+   │   │   ├── i18n.py         # textes FR/EN
+   │   │   ├── robustesse.py   # absence d'affichage, Ctrl+C
+   │   │   ├── dialogue_fichier.py  # choix de chemin maison (le
+   │   │   │                        # sélecteur natif bloque sur Pydroid)
+   │   │   └── ecran_*.py      # un fichier par écran
+   │   ├── api/competiteur.py  # serveur web local
+   │   ├── auth.py, securite.py, certificat_https.py, limiteur_debit.py
+   │   └── web/                # CSS et images de la page compétiteur
+   ├── tests/                  # unittest
+   ├── tests_navigateur/       # scénarios dans un vrai Chrome
+   ├── exemples/               # CSV d'exemple
+   ├── branding/               # logo
+   └── docs/                   # ce site
 
 .. tip:: Pourquoi ``services.py`` et pas un module par écran ?
 
@@ -145,5 +116,5 @@ Arborescence réelle (v0.1)
    assemblage de widgets, et l'intégralité des règles métier est
    testable sans jamais avoir besoin d'un affichage -- ce qui a permis
    de développer et tester tout FletchScore dans un environnement sans
-   ``tkinter`` ni ``customtkinter`` installés (voir :doc:`roadmap`).
+   ``tkinter`` ni ``customtkinter`` installés.
 

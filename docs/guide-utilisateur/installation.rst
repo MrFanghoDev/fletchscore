@@ -1,79 +1,68 @@
 .. _guide-installation:
 
 ===========================================
-Installation
+Installer et mettre à jour
 ===========================================
 
-Trois façons d'installer FletchScore, selon ta situation.
-
-Version stable (PyPI)
+Sur un PC : le programme tout prêt
 =====================================
 
-Une fois une première `Release <https://github.com/MrFanghoDev/fletchscore/releases>`_
-publiée, l'installation classique fonctionne :
+Rien d'autre à installer. C'est le bon choix dans la plupart des cas.
+
+1. Ouvre la page des `versions publiées
+   <https://github.com/MrFanghoDev/fletchscore/releases/latest>`_ et
+   télécharge, tout en bas (« Assets »), ``FletchScore-...-windows.zip``
+   (Windows) ou ``FletchScore-...-linux.tar.gz`` (Linux).
+2. Décompresse l'archive dans un dossier à toi, par exemple dans tes
+   documents. Ne lance pas le programme depuis l'intérieur du zip.
+3. Double-clique sur ``FletchScore.exe`` (``FletchScore`` sous Linux).
+
+Garde le dossier ``_internal`` à côté du programme : il en fait partie.
+
+Au premier lancement, FletchScore crée ses fichiers dans ce même dossier :
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Fichier ou dossier
+     - Contenu
+   * - ``fletchscore.db``
+     - Toutes tes données : compétitions, archers, scores. **C'est le
+       fichier à ne pas perdre.**
+   * - ``sauvegardes/``
+     - Copies automatiques de ce fichier (voir :doc:`ecrans`).
+   * - ``config/``
+     - Tes réglages.
+   * - ``logs/``
+     - Le journal, utile en cas de problème.
+
+Mettre à jour
+================
+
+1. Ferme FletchScore.
+2. Décompresse la nouvelle version dans un **nouveau** dossier.
+3. Copie dedans ``fletchscore.db`` et ``config/`` de l'ancien dossier.
+4. Lance la nouvelle version : elle adapte ta base toute seule, après en
+   avoir fait une copie.
+
+Garde l'ancien dossier jusqu'à avoir vérifié que tes compétitions sont là.
+
+Avec Python, ou sur une tablette Android
+============================================
+
+Si Python est déjà installé, ou sur Android avec l'application Pydroid 3 :
 
 .. code-block:: bash
 
    pip install fletchscore
    fletchscore
 
-Version de développement (TestPyPI)
-========================================
+Pour mettre à jour : ``pip install --upgrade fletchscore``.
 
-Publiée automatiquement à chaque push sur la branche principale --
-utile pour tester une correction pas encore sortie en version stable.
+.. important::
 
-.. warning:: Ne pas utiliser ``pip install`` seul avec ``--index-url``
+   Installé ainsi, FletchScore range ses fichiers dans le dossier depuis
+   lequel tu le lances. Lance-le toujours depuis le même.
 
-   TestPyPI est un index séparé et quasiment vide. Sans
-   ``--extra-index-url``, pip y cherche *aussi* les dépendances
-   (fpdf2, openpyxl, customtkinter) et échoue à les trouver -- erreur
-   du type ``Could not find a version that satisfies the requirement``.
-
-.. code-block:: bash
-
-   pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ fletchscore
-   fletchscore
-
-Exécutable autoporteur (Windows / Linux)
-=============================================
-
-Chaque `Release <https://github.com/MrFanghoDev/fletchscore/releases>`_
-GitHub contient un exécutable prêt à l'emploi (dossier ``--onedir``,
-pas d'installation de Python nécessaire) -- télécharger l'archive
-correspondant à ton système, la décompresser, lancer ``fletchscore`` (ou
-``fletchscore.exe`` sous Windows) depuis le dossier extrait.
-
-Depuis les sources (développement, y compris Pydroid/Android)
-===================================================================
-
-Pour contribuer au code, ou pour tester une version qui n'est pas
-encore publiée :
-
-.. code-block:: bash
-
-   git clone https://github.com/MrFanghoDev/fletchscore
-   cd fletchscore
-   pip install -e ".[dev]"
-   fletchscore
-
-.. admonition:: Sur Pydroid 3 (Android)
-   :class: tip
-
-   FletchScore est développé et testé principalement sur Pydroid 3.
-   En résumé : clone le dépôt via GitSync, installe les dépendances
-   avec la commande ci-dessus dans le Terminal de Pydroid, puis lance
-   ``python3 -m fletchscore`` (ou le raccourci ``fletchscore`` si le
-   PATH de Pydroid le reconnaît). Voir `CONTRIBUTING.md
-   <https://github.com/MrFanghoDev/fletchscore/blob/main/CONTRIBUTING.md>`_
-   pour le détail complet de ce workflow.
-
-Vérifier son installation
-=============================
-
-.. code-block:: bash
-
-   fletchscore --version
-
-Affiche le numéro de version installé -- si cette commande échoue,
-l'installation n'a pas abouti correctement (voir :doc:`depannage`).
+Une fois installé : :doc:`premiers-pas`.

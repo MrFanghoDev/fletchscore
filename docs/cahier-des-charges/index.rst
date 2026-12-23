@@ -10,8 +10,8 @@ FletchScore — Cahier des charges
    Application open source d'enregistrement des scores de compétitions de
    tir à l'arc (FFTL / IFAA), complémentaire à `FletchTime
    <https://github.com/MrFanghoDev/fletchtime>`_ (chronométrage).
-   Version 0.1 — document de travail, à faire évoluer au fil du
-   développement.
+   Il s'adresse aux développeurs : ce que FletchScore doit faire et
+   comment il est conçu.
 
 .. grid:: 1 2 2 3
    :gutter: 3
@@ -27,13 +27,6 @@ FletchScore — Cahier des charges
       :link-type: doc
 
       Ce qui est dans / hors périmètre de la v1, rôles utilisateurs.
-
-   .. grid-item-card:: 📐 Règles métier
-      :link: regles-metier
-      :link-type: doc
-
-      Barèmes, catégories et cas particuliers issus du règlement
-      IFAA / FFTL.
 
    .. grid-item-card:: 🗃️ Modèle de données
       :link: modele-donnees
@@ -54,12 +47,9 @@ FletchScore — Cahier des charges
 
       Flux de validation des scores, tokens, rattachement a posteriori.
 
-   .. grid-item-card:: 🛡️ RGPD -- rôles et obligations
-      :link: rgpd
-      :link-type: doc
-
-      Qui est responsable de traitement, quelles données, droits déjà
-      couverts, modèle de notice pour le club.
+Les barèmes et catégories (:doc:`regles-metier`) et les données personnelles
+(:doc:`rgpd`) sont dans le guide utilisateur : ils concernent d'abord
+l'organisateur.
 
 .. toctree::
    :maxdepth: 2
@@ -67,11 +57,9 @@ FletchScore — Cahier des charges
 
    contexte
    perimetre
-   regles-metier
    modele-donnees
    architecture
    securite
-   rgpd
    roadmap
 
 Vue d'ensemble éclair
@@ -87,31 +75,3 @@ Vue d'ensemble éclair
        E -->|propose un score| F{Validation\norganisateur}
        F -->|validé| G[(Classement officiel)]
        G -->|export| H[Excel / PDF / CSV]
-
-.. seealso::
-
-   Le détail de chaque brique est développé dans les pages listées
-   ci-dessus. Les diagrammes Mermaid nécessitent l'extension
-   ``sphinxcontrib-mermaid`` (voir :ref:`fletchscore-cdc-setup`).
-
-.. _fletchscore-cdc-setup:
-
-Configuration Sphinx requise
-==============================
-
-Ce cahier des charges utilise deux extensions en plus du cœur Sphinx :
-
-.. code-block:: python
-   :caption: docs/source/conf.py
-
-   extensions = [
-       # ... extensions existantes de FletchTime ...
-       "sphinx_design",
-       "sphinxcontrib.mermaid",
-   ]
-
-.. code-block:: text
-   :caption: docs/requirements.txt (ajouts)
-
-   sphinx-design
-   sphinxcontrib-mermaid

@@ -10,24 +10,13 @@ l'application au premier classement exporté.
 Lancer FletchScore
 =====================
 
-.. code-block:: bash
+Double-clique sur ``FletchScore.exe`` (ou tape ``fletchscore`` si tu l'as
+installé avec ``pip``, voir :doc:`installation`).
 
-   fletchscore
-
-Par défaut, FletchScore crée (ou ouvre) un fichier ``fletchscore.db``
-dans le dossier depuis lequel tu lances la commande -- c'est là que
-tout est enregistré (compétitions, compétiteurs, scores). Pour utiliser
-un autre fichier :
-
-.. code-block:: bash
-
-   fletchscore --db /chemin/vers/ma_base.db
-
-.. tip::
-
-   Garde toujours le même fichier ``.db`` d'une session à l'autre pour
-   une même saison -- FletchScore ne fusionne pas deux bases entre
-   elles.
+Tout est enregistré au fur et à mesure dans le fichier ``fletchscore.db``.
+Garde le même d'une session à l'autre : FletchScore ne fusionne pas deux
+bases. Pour en utiliser un autre, lance-le depuis un terminal avec
+``--db /chemin/vers/ma_base.db``.
 
 L'écran d'accueil s'affiche en premier : un résumé rapide (nombre de
 compétitions, de compétiteurs, d'épreuves) et des raccourcis vers les
@@ -69,7 +58,8 @@ formulaire "Nouvelle épreuve" :
 
 - **Nom** et **date** de l'épreuve
 - **Barème** : le type de round (IFAA Indoor, Flint Indoor, Field,
-  Hunter, International, Expert Field)
+  Hunter, International, Expert Field) -- voir
+  :doc:`../cahier-des-charges/regles-metier`
 - Si tu as déjà un modèle enregistré (voir :doc:`ecrans`), le menu
   **"Modèle"** te propose de préremplir nom et barème automatiquement
 
@@ -86,8 +76,7 @@ Onglet **Compétiteurs**, deux façons de faire, pas exclusives l'une de
 l'autre :
 
 - **Import CSV** : boutons "Importer clubs.csv" puis "Importer
-  competiteurs.csv" (voir des exemples prêts à l'emploi dans le dossier
-  ``exemples/`` du dépôt). Un rapport détaille les lignes rejetées et
+  competiteurs.csv" (format et modèles : :doc:`importer-archers`). Un rapport détaille les lignes rejetées et
   pourquoi.
 - **Saisie au coup par coup** : formulaires "Ajouter un club" et
   "Ajouter un compétiteur", pour un archer isolé qui n'était pas dans le

@@ -46,15 +46,16 @@ Pourquoi s'en servir
 
    .. grid-item-card:: 🔌 Fonctionne hors ligne, données locales
 
-      Une seule base SQLite locale, aucune dépendance à une connexion
+      Toutes les données tiennent dans un fichier sur ton ordinateur,
+      sans connexion
       internet pendant la compétition -- y compris pour la vue web
       compétiteur (réseau local uniquement).
 
 Ce qu'il faut avant de commencer
 ======================================
 
-- Un appareil pour le poste organisateur (PC, ou tablette/téléphone
-  Android via Pydroid 3) -- pas besoin d'être puissant.
+- Un ordinateur Windows ou Linux pour l'organisateur, pas besoin qu'il
+  soit puissant (une tablette Android est possible, avec Pydroid 3).
 - Un réseau WiFi local si la vue web compétiteur doit être utilisée
   (facultatif -- FletchScore fonctionne aussi en solo, poste
   organisateur seul).
@@ -64,24 +65,21 @@ Ce qu'il faut avant de commencer
 Premiers pas
 ===============
 
-1. **Installer** : plusieurs façons possibles selon le matériel -- voir
+1. **Installer** : un fichier à télécharger et à décompresser -- voir
    :doc:`guide-utilisateur/installation`.
-2. **Premier lancement** : ``fletchscore`` crée (ou ouvre) sa base
-   SQLite locale -- voir :doc:`guide-utilisateur/premiers-pas` pour le
-   déroulé complet, de la création d'une compétition au premier
-   classement exporté.
+2. **Suivre** :doc:`guide-utilisateur/premiers-pas`, de la création d'une
+   compétition au premier classement exporté.
 3. **Créer sa première compétition**, y inscrire des compétiteurs,
    saisir les premiers scores.
 4. **Activer la vue web compétiteur** si besoin (accès réseau local,
-   HTTPS local auto-signé) -- voir :doc:`cahier-des-charges/securite`
-   pour le fonctionnement des tokens et de la validation.
+   uniquement) -- voir « Connexions compétiteurs » dans
+   :doc:`guide-utilisateur/ecrans`.
 5. **Exporter le classement** en Excel, PDF ou CSV une fois la
    compétition terminée.
 
 Une fois ces étapes passées une fois, le pilotage d'une vraie
 compétition se résume à quelques clics : voir
-:doc:`guide-utilisateur/ecrans` pour le détail de chaque écran (Accueil,
-Compétitions, Compétiteurs, Saisie des scores, Classement, Aide).
+:doc:`guide-utilisateur/ecrans` pour le détail de chaque écran.
 
 Peut-on lui faire confiance
 =================================
@@ -127,5 +125,4 @@ Où chercher de l'aide
 
    .. grid-item-card:: 🔧 Fonctionnement technique
 
-      Le reste de cette documentation :
-      :doc:`cahier-des-charges/index`, :doc:`api-reference`.
+      Le :doc:`dev-guide/index`.

@@ -25,67 +25,72 @@
 FletchScore
 ===========================
 
-Application open source d'enregistrement des scores de compétitions
+Application d'enregistrement des scores de compétitions
 d'archerie FFTL/IFAA (tous formats), open source, développée pour un
 usage club puis partagée avec la fédération.
 
-Cette documentation couvre à la fois l'usage côté club (installation,
-premiers pas, détail des écrans) et le fonctionnement interne de
-FletchScore (cahier des charges, guide développeur, référence de l'API
-Python générée depuis le code) -- tout est ici, il n'y a pas de manuel
-séparé intégré à l'application.
+.. grid:: 1 2 2 2
+   :gutter: 3
+
+   .. grid-item-card:: 🏹 Je veux l'utiliser
+      :link: guide-utilisateur/index
+      :link-type: doc
+
+      Installer, préparer une compétition, saisir les scores, se dépanner.
+      Aucune connaissance technique nécessaire.
+
+   .. grid-item-card:: 🔧 Je veux y contribuer
+      :link: dev-guide/index
+      :link-type: doc
+
+      Lancer le code et les tests, comprendre l'architecture, publier.
+
+Première visite ? :doc:`premier-club` présente FletchScore en une page.
+
+Tu participes à une compétition ? Rien à lire ici : ouvre l'adresse donnée
+par l'organisateur, l'aide est en bas de la page.
 
 .. toctree::
    :hidden:
    :maxdepth: 2
-   :caption: Pour les utilisateurs
+   :caption: Utiliser FletchScore
 
    premier-club
    guide-utilisateur/index
+
+.. toctree::
+   :hidden:
+   :maxdepth: 2
+   :caption: Développer FletchScore
+
+   dev-guide/index
    cahier-des-charges/index
+   api-reference
 
 .. toctree::
    :hidden:
    :maxdepth: 1
-   :caption: Suivi du développement
+   :caption: Historique du projet
 
    roadmap
    architecture
    remerciements
 
-.. toctree::
-   :hidden:
-   :maxdepth: 2
-   :caption: Référence développeur
-
-   dev-guide/index
-   api-reference
-
 En bref
 ==========
 
-.. grid:: 2
+.. grid:: 1 2 2 2
    :gutter: 3
 
    .. grid-item-card:: 🖥️ Poste organisateur
 
-      Application desktop (Tkinter), fonctionne hors ligne -- une seule
-      base SQLite locale.
+      Une application sur un seul ordinateur, qui fonctionne sans
+      internet.
 
    .. grid-item-card:: 📱 Vue compétiteur
 
-      Page web servie sur le réseau local, accessible par QR code --
+      Une page ouverte par QR code sur le wifi de la compétition :
       classement en direct, proposition de score.
-
-   .. grid-item-card:: 🏆 Tous formats FFTL/IFAA
-
-      Indoor, Flint, Field, Hunter, Animal... via des barèmes
-      configurables, pas seulement Indoor/Flint.
-
-   .. grid-item-card:: 🎯 Objectif
-
-      Simple à utiliser pour un organisateur non-développeur, simple à
-      étendre pour un développeur.
 
 Liens utiles
 ===============
@@ -97,10 +102,7 @@ Liens utiles
 .. note::
 
    Cette documentation en ligne correspond à la dernière **version
-   publiée** (dernier tag) -- elle ne se met plus à jour à chaque commit
-   de ``main`` (GitHub Pages ne redéploie que sur un tag ou un
-   lancement manuel, voir les commentaires de
-   ``.github/workflows/docs.yml``). **La documentation correspondant exactement
+   publiée**. **La documentation correspondant exactement
    à une version précédente est disponible dans chaque Release GitHub**,
    sous forme d'archive téléchargeable : ouvre la Release voulue,
    télécharge ``FletchScore-<version>-docs.tar.gz``, décompresse-la,
