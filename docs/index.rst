@@ -21,8 +21,10 @@
 
 |python-badge| |licence-badge| |tests-badge| |pypi-badge|
 
+.. role:: marque
+
 ===========================
-FletchScore
+Fletch\ :marque:`Score`
 ===========================
 
 Application d'enregistrement des scores de compétitions
