@@ -1,11 +1,14 @@
 <img src="branding/logo.svg" alt="Logo FletchScore" width="96" align="right">
 
+[![Documentation](https://img.shields.io/badge/GitHub%20Pages-Documentation-d1a13d?logo=github)](https://mrfanghodev.github.io/fletchscore/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![Licence](https://img.shields.io/github/license/MrFanghoDev/fletchscore)](LICENSE)
 [![Tests](https://github.com/MrFanghoDev/fletchscore/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/MrFanghoDev/fletchscore/actions/workflows/test.yml)
 [![PyPI](https://img.shields.io/pypi/v/fletchscore)](https://pypi.org/project/fletchscore/)
 
 # FletchScore
+
+**[Lire la documentation en ligne](https://mrfanghodev.github.io/fletchscore/)**
 
 Application open source d'enregistrement des scores de compétitions de
 tir à l'arc (FFTL / IFAA), tous formats (Indoor, Flint, Field, Hunter,
