@@ -13,6 +13,7 @@ from __future__ import annotations
 import signal
 import sqlite3
 import threading
+import webbrowser
 from pathlib import Path
 
 import customtkinter as ctk
@@ -40,6 +41,7 @@ from fletchscore.storage import copie_auto
 from fletchscore.storage.db import ouvrir_base
 
 CHEMIN_BASE_PAR_DEFAUT = Path("fletchscore.db")
+URL_FLETCHAPPS = "https://mrfanghodev.github.io/fletchapps/"
 
 
 # Même fichier que celui servi par la vue compétiteur (fletchscore.web
@@ -261,7 +263,7 @@ class FenetrePrincipale(ctk.CTk):
                 anchor="w",
                 command=lambda c=cle: self.afficher_section(c),
             )
-            bouton.grid(row=index, column=0, padx=20, pady=6, sticky="ew")
+            bouton.grid(row=index, column=0, padx=20, pady=3, sticky="ew")
             self.boutons_sections[cle] = bouton
 
         # Langue et thème en CTkSegmentedButton plutôt qu'en dropdown
@@ -306,12 +308,28 @@ class FenetrePrincipale(ctk.CTk):
             row=len(CLES_SECTIONS) + 7, column=0, padx=20, pady=(0, 15), sticky="ew"
         )
 
+        # Lien vers le portail (issue #51), même place que dans FletchTime.
+        # CTkLabel cliquable : customtkinter n'a pas de widget "lien".
+        self.lien_fletchapps = ctk.CTkLabel(
+            self.barre_laterale,
+            text=self._t("lien_fletchapps"),
+            font=ctk.CTkFont(size=11),
+            text_color=("#a8781f", "#d1a13d"),
+            cursor="hand2",
+            justify="left",
+            wraplength=190,  # sur deux lignes, sans élargir le panneau
+        )
+        self.lien_fletchapps.grid(
+            row=len(CLES_SECTIONS) + 8, column=0, padx=20, pady=(0, 8), sticky="w"
+        )
+        self.lien_fletchapps.bind("<Button-1>", lambda _evenement: webbrowser.open(URL_FLETCHAPPS))
+
         ctk.CTkLabel(
             self.barre_laterale,
             text=f"v{__version__}",
             font=ctk.CTkFont(size=11),
             text_color="gray60",
-        ).grid(row=len(CLES_SECTIONS) + 8, column=0, padx=20, pady=(0, 10), sticky="w")
+        ).grid(row=len(CLES_SECTIONS) + 9, column=0, padx=20, pady=(0, 10), sticky="w")
 
         self._maj_statut_serveur()
 
@@ -495,6 +513,7 @@ class FenetrePrincipale(ctk.CTk):
         self.langue_caption.configure(text=self._t("langue_caption"))
         self.theme_caption.configure(text=self._t("theme_caption"))
         self.bouton_quitter.configure(text=self._t("quitter"))
+        self.lien_fletchapps.configure(text=self._t("lien_fletchapps"))
         self._maj_statut_serveur()
 
         self.afficher_section(self.section_active)

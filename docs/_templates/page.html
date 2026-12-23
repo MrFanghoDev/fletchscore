@@ -1,0 +1,15 @@
+{# Lien vers le portail fletchapps en pied de page (issue #51), repris de
+   FletchTime. Étend le bloc "footer" du thème furo sans le remplacer :
+   `{{ super() }}` garde la navigation et le copyright. Pas de version
+   anglaise, cette documentation est entièrement en français. #}
+{% extends "!page.html" %}
+{% block footer %}
+{{ super() }}
+<div class="bottom-of-page">
+  <div class="left-details">
+    <div class="copyright">
+      <a class="muted-link" href="https://mrfanghodev.github.io/fletchapps/" target="_blank" rel="noopener">Découvre les autres outils du club sur fletchapps →</a>
+    </div>
+  </div>
+</div>
+{% endblock footer %}

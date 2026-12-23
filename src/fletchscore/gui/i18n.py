@@ -30,6 +30,7 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "langue_caption": "Langue",
         "theme_caption": "Thème",
         "quitter": "Quitter",
+        "lien_fletchapps": "Découvre les autres outils du club sur fletchapps →",
         "statut_serveur_arrete": "Serveur arrêté",
         "statut_serveur_en_cours": "Serveur en cours -- {ip}",
         # -- Textes génériques réutilisés sur plusieurs écrans ------------
@@ -465,6 +466,7 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "langue_caption": "Language",
         "theme_caption": "Theme",
         "quitter": "Quit",
+        "lien_fletchapps": "Discover the club's other tools on fletchapps →",
         "statut_serveur_arrete": "Server stopped",
         "statut_serveur_en_cours": "Server running -- {ip}",
         # -- Textes génériques réutilisés sur plusieurs écrans ------------

@@ -1006,6 +1006,13 @@ class TestPageAide(unittest.TestCase):
     def test_lien_retour_vers_laccueil(self):
         self.assertIn('href="/"', page_aide())
 
+    def test_pied_de_page_mene_au_portail_dans_les_deux_langues(self):
+        for langue, texte in (("fr", "Découvre les autres outils"), ("en", "other tools")):
+            with self.subTest(langue=langue):
+                page = page_aide(lang=langue)
+                self.assertIn('href="https://mrfanghodev.github.io/fletchapps/"', page)
+                self.assertIn(texte, page)
+
 
 class TestPageMesMessages(unittest.TestCase):
     def setUp(self):

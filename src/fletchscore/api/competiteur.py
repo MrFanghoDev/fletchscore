@@ -233,6 +233,10 @@ _TEXTES: dict[str, dict[str, str]] = {
         "en": "Built for Archers Libres de Fontaine-le-Port ·",
     },
     "footer_license": {"fr": "Licence GPLv3", "en": "GPLv3 License"},
+    "footer_fletchapps": {
+        "fr": "Découvre les autres outils du club sur fletchapps →",
+        "en": "Discover the club's other tools on fletchapps →",
+    },
     "footer_aide": {"fr": "Aide", "en": "Help"},
     "aide_titre": {"fr": "Aide", "en": "Help"},
     "aide_carte_desc": {
@@ -524,6 +528,9 @@ def _pied_de_page(lang: str) -> str:
         " · "
         '<a href="https://github.com/MrFanghoDev/fletchscore/blob/master/LICENSE" '
         f'target="_blank" rel="noopener">{_echapper(_t("footer_license", lang))}</a>'
+        "<br>"
+        '<a href="https://mrfanghodev.github.io/fletchapps/" target="_blank" rel="noopener">'
+        f"{_echapper(_t('footer_fletchapps', lang))}</a>"
         "</footer>"
     )
 
