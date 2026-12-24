@@ -29,71 +29,38 @@ Pour y contribuer : [guide développeur](https://mrfanghodev.github.io/fletchsco
 
 ## Installation
 
-Trois façons d'installer FletchScore, selon ta situation :
+### Sur un PC Windows ou Linux : le programme tout prêt
 
-### 1. `pip install fletchscore` -- PC, ou Pydroid 3 (Android)
+Rien d'autre à installer :
 
-**Version stable (PyPI)**, une fois une première Release publiée :
+1. Télécharge `FletchScore-...-windows.zip` ou `FletchScore-...-linux.tar.gz`
+   dans la [dernière version publiée](https://github.com/MrFanghoDev/fletchscore/releases/latest).
+2. Décompresse l'archive dans un dossier à toi.
+3. Lance `FletchScore.exe` (Windows) ou `./FletchScore` (Linux).
+
+Tes données sont dans `fletchscore.db`, à côté du programme. **Pour mettre à
+jour**, décompresse la nouvelle version dans un nouveau dossier, puis copie
+dedans `fletchscore.db` et `config/` de l'ancien. Le détail est dans
+[Installer et mettre à jour](https://mrfanghodev.github.io/fletchscore/guide-utilisateur/installation.html).
+
+### Avec Python 3.11 ou plus, ou Pydroid 3 (Android)
 
 ```bash
 pip install fletchscore
 fletchscore
 ```
 
-**Dernière version de développement (TestPyPI)**, publiée à chaque push
-sur `main`/`master` -- utile pour tester une correction pas encore
-sortie en version stable. TestPyPI est un index séparé et quasiment vide
-: sans `--extra-index-url`, pip y cherche *aussi* les dépendances
-(fpdf2, openpyxl, customtkinter) et échoue à les trouver. La commande
-suivante cherche `fletchscore` sur TestPyPI et bascule sur le vrai PyPI
-pour tout le reste :
+Lance toujours FletchScore depuis le même dossier : c'est là qu'il range tes
+données.
 
-```bash
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ fletchscore
-fletchscore
-```
+### Pour contribuer, ou essayer la version de développement
 
-### 2. Exécutable autoporteur (Windows / Linux) -- PC dédié, sans Python
+Voir le [guide développeur](https://mrfanghodev.github.io/fletchscore/dev-guide/index.html)
+et [CONTRIBUTING.md](CONTRIBUTING.md) (dont le travail sur Pydroid 3).
 
-Chaque [Release GitHub](https://github.com/MrFanghoDev/fletchscore/releases)
-contient un exécutable prêt à l'emploi (dossier `--onedir`, pas
-d'installation de Python nécessaire) : télécharge l'archive
-correspondant à ton système (`FletchScore-<version>-windows.zip` ou
-`FletchScore-<version>-linux.tar.gz`), décompresse-la, lance
-`FletchScore.exe` (Windows) ou `./FletchScore` (Linux) depuis le dossier
-extrait. Depuis la v0.4.3, l'archive ne contient que l'exécutable et un
-dossier `_internal/` (le programme lui-même : ne pas y toucher) ; la base `fletchscore.db` et le
-dossier `config/` sont créés à l'usage à côté de l'exécutable.
-
-**Mise à jour** : décompresse la nouvelle version dans un dossier neuf,
-puis recopie-y `fletchscore.db` et `config/` de l'ancienne. (Avant la
-v0.4.3, l'archive posait tous les fichiers du programme à plat à côté de
-l'exécutable : en décompressant par-dessus une ancienne installation, les
-anciens fichiers restent en place sans gêner, mais un dossier neuf est plus
-propre.)
-
-Chaque Release inclut aussi `FletchScore-<version>-docs.tar.gz` : la
-documentation technique (Sphinx) telle qu'elle était pour ce tag précis
--- contrairement à la version publiée sur GitHub Pages (toujours celle
-de `main`), utile pour consulter la doc correspondant exactement à une
-version installée. Décompresse et ouvre `index.html`.
-
-Le wheel et le sdist (`fletchscore-<version>-py3-none-any.whl`,
-`fletchscore-<version>.tar.gz`) sont eux aussi joints à chaque Release --
-permet d'installer le paquet directement depuis GitHub sans dépendre de
-PyPI.
-
-### 3. Depuis les sources -- pour contribuer, y compris sur Pydroid 3
-
-```bash
-git clone https://github.com/MrFanghoDev/fletchscore.git
-cd fletchscore
-pip install -e ".[dev]"
-fletchscore
-```
-
-Voir [CONTRIBUTING.md](CONTRIBUTING.md) pour le détail complet du
-workflow sur Pydroid 3 (GitSync, Terminal).
+Chaque version publiée contient aussi le paquet Python (`.whl`, `.tar.gz`) et
+sa documentation (`FletchScore-...-docs.tar.gz`, à décompresser puis ouvrir
+`index.html`).
 
 ## Contribuer
 
@@ -152,7 +119,7 @@ PyInstaller).
   les essais sur TestPyPI sont concluants : contrairement à TestPyPI, un
   numéro de version publié sur PyPI ne peut plus jamais être réutilisé ni
   supprimé.
-- **Exécutables** : voir section 2 ci-dessus.
+- **Exécutables** : construits au même moment et joints à la Release GitHub.
 
 ## Documentation
 
