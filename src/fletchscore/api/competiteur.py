@@ -797,26 +797,16 @@ def _tableau_classement_global(
     classement: dict,
     lang: str,
     conn: sqlite3.Connection,
-    scrollable: bool = False,
 ) -> str:
-    """Classement toutes épreuves confondues d'une compétition -- factorisé
-    car utilisé à la fois par ``page_competition`` (usage compétiteur
-    identifié, ``scrollable=False`` -- comportement inchangé) et
-    ``page_affichage_public`` (écran spectateurs, ``scrollable=True`` :
-    beaucoup d'épreuves + gros texte peuvent dépasser la largeur d'un
-    téléphone, voir issue #21) : même données, seule la mise en page
-    autour diffère."""
+    """Classement toutes épreuves confondues d'une compétition -- utilisé
+    par ``page_competition`` et ``page_affichage_public``. Chaque tableau
+    défile dans son propre cadre : dès deux épreuves, il dépasse la largeur
+    d'un téléphone (issues #21 et #3)."""
     if not classement:
         return f'<p>{_t("aucun_classe", lang)}</p>'
 
     entetes_epreuves = "".join(f"<th>{_echapper(e.nom)}</th>" for e in epreuves)
     noms_clubs = _noms_clubs_par_code(conn)
-    ouverture_tableau = (
-        '<div class="tableau-scroll"><table class="classement">'
-        if scrollable
-        else '<table class="classement">'
-    )
-    fermeture_tableau = "</table></div>" if scrollable else "</table>"
     morceaux = []
     for categorie in sorted(classement):
         lignes_html = ""
@@ -836,11 +826,11 @@ def _tableau_classement_global(
             )
         morceaux.append(
             f'<h2 class="categorie">{_echapper(categorie)}</h2>'
-            f"{ouverture_tableau}"
+            '<div class="tableau-scroll"><table class="classement">'
             f'<tr><th>{_t("rang", lang)}</th><th>{_t("nom", lang)}</th>'
             f'<th>{_t("club", lang)}</th>'
             f'{entetes_epreuves}<th>{_t("total", lang)}</th><th>X</th></tr>'
-            f"{lignes_html}{fermeture_tableau}"
+            f"{lignes_html}</table></div>"
         )
     return "".join(morceaux)
 
@@ -1134,7 +1124,7 @@ def page_affichage_public(
         indicateur = f'<p class="rotation-indicateur">{_echapper(texte_position)}</p>'
 
     corps_classement = _tableau_classement_global(
-        epreuves, {categorie_active: classement[categorie_active]}, lang, conn, scrollable=True
+        epreuves, {categorie_active: classement[categorie_active]}, lang, conn
     )
     corps = f"<h1>{_echapper(competition.nom)}</h1>{indicateur}{corps_classement}"
     return _page_affichage_squelette(competition.nom, corps, lang)

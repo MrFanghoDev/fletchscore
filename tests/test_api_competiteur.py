@@ -537,6 +537,9 @@ class TestPageCompetition(unittest.TestCase):
         self.assertIn("260", page)
         self.assertIn("220", page)
         self.assertIn("480", page)  # total cumulé
+        # Trop large pour un téléphone : le tableau défile dans son cadre,
+        # sans faire déborder toute la page (issue #3).
+        self.assertIn('<div class="tableau-scroll"><table', page)
 
     def test_lien_de_rattachement_present(self):
         competition = services.creer_competition(
