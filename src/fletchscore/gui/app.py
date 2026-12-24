@@ -206,9 +206,12 @@ class FenetrePrincipale(ctk.CTk):
 
         ctk.CTkButton(dialogue, text=self._t("login_connect"), command=valider).pack(pady=10)
         champ.bind("<Return>", lambda _evenement: valider())
-        champ.focus()
 
-        dialogue.transient(self)
+        # Pas de dialogue.transient(self) ici, contrairement aux autres
+        # fenêtres : elle hériterait de l'état caché de la fenêtre
+        # principale et resterait invisible (issue #12).
+        dialogue.lift()
+        champ.focus()
         dialogue.after(50, dialogue.grab_set)
         self.wait_window(dialogue)
 
@@ -539,7 +542,7 @@ class FenetrePrincipale(ctk.CTk):
     def _confirmer_quitter(self) -> bool:
         """Popup de confirmation -- évite une fermeture accidentelle (clic
         malheureux sur « Quitter » ou sur la croix de la fenêtre), même
-        modèle que _demander_mot_de_passe (CTkToplevel + transient +
+        modèle que _demander_mot_de_passe (CTkToplevel +, en plus, transient +
         grab_set différé + wait_window)."""
         resultat = {"ok": False}
 
