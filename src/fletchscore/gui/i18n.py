@@ -280,6 +280,24 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "classement_export_global_path_excel": "Chemin où exporter le classement global (Excel)",
         "classement_export_global_path_pdf": "Chemin où exporter le classement global (PDF)",
         "classement_global_exported": "Classement global exporté vers {chemin}",
+        "classement_export_fftl": "Exporter FFTL",
+        "classement_fftl_modele": "Chemin de ton fichier officiel FFTL (il ne sera pas modifié)",
+        "classement_fftl_modele_absent": "Fichier introuvable : {chemin}",
+        "classement_fftl_modele_invalide": (
+            "Ce fichier n'est pas l'outil officiel FFTL avec ses macros. "
+            "Choisis le fichier « Concours officiel FFTL » fourni par la fédération."
+        ),
+        "classement_fftl_destination": "Chemin où créer le fichier FFTL rempli (.xlsm)",
+        "classement_fftl_meme_fichier": "Choisis un autre nom que celui du fichier officiel.",
+        "classement_fftl_exported": (
+            "Fichier FFTL créé : {chemin}\nOuvre-le dans Excel, active les macros, complète "
+            "la feuille « Rapport », puis enregistre."
+        ),
+        "classement_fftl_absents": "Sans score validé, donc non exportés : {nombre} archer(s).",
+        "classement_fftl_licences": (
+            "Numéro de licence non reconnu par l'outil FFTL, à corriger pour les cartes de "
+            "score ({nombre}) : {noms}"
+        ),
         "classement_mode_epreuve": "Par épreuve",
         "classement_mode_global": "Global",
         "classement_no_event_available": "Aucune épreuve disponible.",
@@ -715,6 +733,24 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "classement_export_global_path_excel": "Path to export the global rankings to (Excel)",
         "classement_export_global_path_pdf": "Path to export the global rankings to (PDF)",
         "classement_global_exported": "Global rankings exported to {chemin}",
+        "classement_export_fftl": "Export FFTL",
+        "classement_fftl_modele": "Path to your official FFTL file (it won't be changed)",
+        "classement_fftl_modele_absent": "File not found: {chemin}",
+        "classement_fftl_modele_invalide": (
+            "This file is not the official FFTL tool with its macros. "
+            'Choose the "Concours officiel FFTL" file provided by the federation.'
+        ),
+        "classement_fftl_destination": "Path where to create the filled FFTL file (.xlsm)",
+        "classement_fftl_meme_fichier": "Choose a different name from the official file.",
+        "classement_fftl_exported": (
+            "FFTL file created: {chemin}\nOpen it in Excel, enable macros, complete the "
+            '"Rapport" sheet, then save.'
+        ),
+        "classement_fftl_absents": "Without a validated score, so not exported: {nombre} archer(s).",
+        "classement_fftl_licences": (
+            "Licence number not recognised by the FFTL tool, to fix for the score cards "
+            "({nombre}): {noms}"
+        ),
         "classement_mode_epreuve": "By event",
         "classement_mode_global": "Global",
         "classement_no_event_available": "No event available.",

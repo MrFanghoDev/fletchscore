@@ -12,6 +12,7 @@ Pydroid 3 (voir CLAUDE.md).
 
 from __future__ import annotations
 
+import json
 import os
 import tomllib
 from dataclasses import dataclass
@@ -53,6 +54,10 @@ class ConfigGui:
     désactivable (case à décocher sur l'écran Connexions) -- ex. si
     ``cryptography`` n'est pas installée, voir
     ``gui/ecran_connexions.py``."""
+
+    modele_fftl: str = ""
+    """Dernier chemin donné pour l'outil officiel FFTL, reproposé à
+    l'export suivant (voir ``io.export.fftl``)."""
 
     def __post_init__(self) -> None:
         if self.theme not in THEMES_VALIDES:
@@ -110,7 +115,17 @@ def charger(chemin: Path | str = CHEMIN_PAR_DEFAUT) -> ConfigGui:
     if not isinstance(https_actif, bool):
         https_actif = True  # valeur corrompue -- repli sur le défaut plutôt que planter
 
-    return ConfigGui(theme=theme, language=language, http_port=http_port, https_actif=https_actif)
+    modele_fftl = donnees.get("modele_fftl", "")
+    if not isinstance(modele_fftl, str):
+        modele_fftl = ""
+
+    return ConfigGui(
+        theme=theme,
+        language=language,
+        http_port=http_port,
+        https_actif=https_actif,
+        modele_fftl=modele_fftl,
+    )
 
 
 def sauvegarder(config: ConfigGui, chemin: Path | str = CHEMIN_PAR_DEFAUT) -> None:
@@ -138,6 +153,10 @@ def sauvegarder(config: ConfigGui, chemin: Path | str = CHEMIN_PAR_DEFAUT) -> No
     # (donnees.get("https_actif", True) dans charger() retomberait sur
     # True faute de valeur écrite).
     contenu += f"https_actif = {str(config.https_actif).lower()}\n"
+
+    if config.modele_fftl:
+        # Les échappements JSON (« \\ » des chemins Windows) valent en TOML.
+        contenu += f"modele_fftl = {json.dumps(config.modele_fftl, ensure_ascii=False)}\n"
 
     temporaire = chemin.with_suffix(chemin.suffix + ".tmp")
     temporaire.write_text(contenu, encoding="utf-8")

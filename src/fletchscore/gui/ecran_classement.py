@@ -9,10 +9,12 @@ fait qu'afficher le résultat.
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 import customtkinter as ctk
 
 from fletchscore import services
+from fletchscore.gui import config as gui_config
 from fletchscore.gui.dialogue_fichier import demander_chemin
 from fletchscore.gui.ecriture_fichier import essayer_ecriture, nom_fichier_propose
 from fletchscore.gui.i18n import traduire
@@ -20,6 +22,11 @@ from fletchscore.io.export.csv import exporter_classement_csv, exporter_classeme
 from fletchscore.io.export.excel import (
     exporter_classement_excel,
     exporter_classement_global_excel,
+)
+from fletchscore.io.export.fftl import (
+    ModeleFftlInvalide,
+    exporter_outil_fftl,
+    licence_utilisable,
 )
 from fletchscore.models import MethodeDepartage
 from fletchscore.scoring import podium_par_categorie, rang_affiche
@@ -234,18 +241,33 @@ class EcranClassement(ctk.CTkFrame):
         self.menu_competition_globale.grid(row=1, column=1, sticky="ew", padx=(0, 10))
 
         ctk.CTkButton(
-            cadre, text=self._t("classement_export_csv"), command=self._exporter_global_csv
+            cadre,
+            width=105,
+            text=self._t("classement_export_csv"),
+            command=self._exporter_global_csv,
         ).grid(row=1, column=2, padx=(0, 10))
         ctk.CTkButton(
-            cadre, text=self._t("classement_export_excel"), command=self._exporter_global_excel
+            cadre,
+            width=105,
+            text=self._t("classement_export_excel"),
+            command=self._exporter_global_excel,
         ).grid(row=1, column=3, padx=(0, 10))
         ctk.CTkButton(
-            cadre, text=self._t("classement_export_pdf"), command=self._exporter_global_pdf
+            cadre,
+            width=105,
+            text=self._t("classement_export_pdf"),
+            command=self._exporter_global_pdf,
         ).grid(row=1, column=4, padx=(0, 10))
 
-        self.erreur_export_global = ctk.CTkLabel(cadre, text="", text_color="red", wraplength=500)
+        ctk.CTkButton(
+            cadre, width=105, text=self._t("classement_export_fftl"), command=self._exporter_fftl
+        ).grid(row=1, column=5, padx=(0, 10))
+
+        self.erreur_export_global = ctk.CTkLabel(
+            cadre, text="", text_color="red", wraplength=780, justify="left"
+        )
         self.erreur_export_global.grid(
-            row=2, column=0, columnspan=5, sticky="w", padx=10, pady=(5, 10)
+            row=2, column=0, columnspan=6, sticky="w", padx=10, pady=(5, 10)
         )
 
     def _afficher_erreur_export_global(self, message: str) -> None:
@@ -342,6 +364,71 @@ class EcranClassement(ctk.CTkFrame):
             self._afficher_erreur_export_global(erreur)
             return
         self._afficher_info_export_global(self._t("classement_global_exported", chemin=chemin))
+
+    def _exporter_fftl(self) -> None:
+        """Remplit une copie de l'outil officiel FFTL (issue #6)."""
+        self._afficher_erreur_export_global("")
+        competition = self._competitions_par_libelle.get(self.menu_competition_globale.get())
+        if competition is None:
+            self._afficher_erreur_export_global(self._t("classement_choose_competition_first"))
+            return
+        try:
+            concours, absents = services.donnees_outil_fftl(self.conn, competition.id)
+        except ErreurMetier as erreur:
+            self._afficher_erreur_export_global(str(erreur))
+            return
+
+        config = self.winfo_toplevel().config_gui
+        modele = demander_chemin(
+            self, self._t("classement_fftl_modele"), config.modele_fftl, self.lang
+        )
+        if not modele:
+            return
+        if not Path(modele).is_file():
+            self._afficher_erreur_export_global(
+                self._t("classement_fftl_modele_absent", chemin=modele)
+            )
+            return
+        chemin = demander_chemin(
+            self,
+            self._t("classement_fftl_destination"),
+            nom_fichier_propose(f"{competition.nom} - FFTL", ".xlsm"),
+            self.lang,
+        )
+        if not chemin:
+            return
+        if not chemin.lower().endswith(".xlsm"):
+            chemin += ".xlsm"  # sans cette extension, Excel refuse un classeur à macros
+        if Path(chemin).exists() and Path(chemin).samefile(modele):
+            self._afficher_erreur_export_global(self._t("classement_fftl_meme_fichier"))
+            return
+
+        try:
+            erreur = essayer_ecriture(
+                lambda: exporter_outil_fftl(concours, modele, chemin), chemin, self.lang
+            )
+        except ModeleFftlInvalide:
+            self._afficher_erreur_export_global(self._t("classement_fftl_modele_invalide"))
+            return
+        if erreur:
+            self._afficher_erreur_export_global(erreur)
+            return
+
+        if config.modele_fftl != modele:
+            config.modele_fftl = modele
+            gui_config.sauvegarder(config)
+        message = self._t("classement_fftl_exported", chemin=chemin)
+        if absents:
+            message += "\n" + self._t("classement_fftl_absents", nombre=len(absents))
+        sans_licence = [a for a in concours.archers if not licence_utilisable(a.licence)]
+        if sans_licence:
+            message += "\n" + self._t(
+                "classement_fftl_licences",
+                nombre=len(sans_licence),
+                noms=", ".join(f"{a.prenom} {a.nom}" for a in sans_licence[:5])
+                + ("..." if len(sans_licence) > 5 else ""),
+            )
+        self._afficher_info_export_global(message)
 
     def _exporter_global_pdf(self) -> None:
         self._afficher_erreur_export_global("")

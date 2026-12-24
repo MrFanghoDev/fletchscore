@@ -620,8 +620,13 @@ une colonne total.
 
 ## v0.4 -- Finition
 
-- [ ] Format d'export fédération figé (dépend du modèle Excel imposé ou
-      non -- point ouvert, voir cahier des charges)
+- [x] Format d'export fédération figé (#6) -- c'est l'outil officiel
+      « Concours officiel FFTL » (classeur à macros). `io/export/fftl.py`
+      en remplit une copie, fournie par l'organisateur : le classeur n'est
+      pas distribué avec FletchScore (il appartient à la FFTL). XML modifié
+      directement, openpyxl perdant les listes déroulantes. Vérifié en
+      rejouant un vrai concours de 32 archers : même classement que les
+      macros. Pas encore ouvert dans un vrai Excel.
 - [x] Doc "premier club" façon onboarding FletchTime -- avancée avant
       l'heure (demande de l'utilisateur, "avant que ça ne dérive")
       plutôt que d'attendre v0.4. `docs/guide-utilisateur/` : 4 pages

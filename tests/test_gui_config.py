@@ -30,6 +30,13 @@ class TestConfigGui(unittest.TestCase):
         config = ConfigGui()
         self.assertIsNone(config.http_port)
 
+    def test_modele_fftl_chemin_windows_relu_a_l_identique(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "gui.toml"
+            modele = r'C:\Users\Zoé\nouveau "concours".xlsm'
+            sauvegarder(ConfigGui(modele_fftl=modele), chemin)
+            self.assertEqual(charger(chemin).modele_fftl, modele)
+
     def test_port_valide_accepte(self):
         config = ConfigGui(http_port=8080)
         self.assertEqual(config.http_port, 8080)

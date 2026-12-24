@@ -38,6 +38,12 @@ Guide utilisateur
 
       Préparer les fichiers des clubs et des compétiteurs.
 
+   .. grid-item-card:: Concours officiel FFTL
+      :link: export-fftl
+      :link-type: doc
+
+      Remplir le fichier Excel de la fédération depuis FletchScore.
+
    .. grid-item-card:: 🎯 Barèmes et catégories
       :link: ../cahier-des-charges/regles-metier
       :link-type: doc
@@ -65,6 +71,7 @@ Guide utilisateur
    premiers-pas
    ecrans
    importer-archers
+   export-fftl
    ../cahier-des-charges/regles-metier
    ../cahier-des-charges/rgpd
    depannage

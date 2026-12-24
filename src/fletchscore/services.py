@@ -22,7 +22,10 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from fletchscore import securite
+from fletchscore.io.export import fftl
+from fletchscore.io.export.fftl import ArcherFftl, ConcoursFftl
 from fletchscore.models import (
+    STYLES_IFAA,
     Club,
     Competiteur,
     Competition,
@@ -49,7 +52,11 @@ from fletchscore.models import (
     divisions_au_choix,
 )
 from fletchscore.scoring import classement_global, classement_par_categorie
-from fletchscore.scoring.classement import LigneClassement, LigneClassementGlobal
+from fletchscore.scoring.classement import (
+    LigneClassement,
+    LigneClassementGlobal,
+    a_un_score_officiel,
+)
 from fletchscore.storage import copie_auto, db
 
 logger = logging.getLogger("fletchscore")
@@ -1549,6 +1556,80 @@ def classement_global_competition(
         departages=db.get_departages(conn, competition_id),
     )
     return epreuves, classement
+
+
+def donnees_outil_fftl(
+    conn: sqlite3.Connection, competition_id: str
+) -> tuple[ConcoursFftl, list[ArcherFftl]]:
+    """Données d'une compétition pour l'outil officiel FFTL (voir
+    ``io.export.fftl``), et à part les archers sans aucun score validé :
+    l'outil les classerait avec 0 point et les compterait comme présents."""
+    epreuves, classement = classement_global_competition(conn, competition_id)
+    competition = db.get_competition(conn, competition_id)
+    if not epreuves:
+        raise ErreurMetier("Cette compétition n'a aucune épreuve à exporter.")
+    if len(epreuves) > fftl.MAX_PARCOURS:
+        raise ErreurMetier(
+            f"L'outil FFTL accepte au plus {fftl.MAX_PARCOURS} épreuves, "
+            f"cette compétition en a {len(epreuves)}."
+        )
+    codes_ifaa = {style.code for style in STYLES_IFAA}
+    noms_clubs = {club.code_club: club.nom for club in db.list_clubs(conn)}
+    divisions = db.get_choix_divisions(conn, competition_id)
+    date_reference = competition.date_debut
+
+    archers: list[ArcherFftl] = []
+    absents: list[ArcherFftl] = []
+    for lignes in classement.values():
+        for ligne in lignes:
+            competiteur = ligne.competiteur
+            if competiteur.code_style not in codes_ifaa:
+                raise ErreurMetier(
+                    f"{competiteur.prenom} {competiteur.nom} : l'outil FFTL ne connaît pas "
+                    f"le style « {competiteur.code_style} »."
+                )
+            division = divisions.get(competiteur.id_federal)
+            if division not in divisions_au_choix(competiteur.date_naissance, date_reference):
+                division = competiteur.categorie_age(
+                    date_reference,
+                    categories_veteran_actives=competition.categories_veteran_actives,
+                )
+            scores: list[int | None] = []
+            for epreuve in epreuves:
+                inscription = db.get_inscription_par_competiteur_epreuve(
+                    conn, competiteur.id_federal, epreuve.id
+                )
+                score = inscription and db.get_score_by_inscription(conn, inscription.id)
+                scores.append(score.total if a_un_score_officiel(score) else None)
+            archer = ArcherFftl(
+                nom=competiteur.nom,
+                prenom=competiteur.prenom,
+                sexe=competiteur.sexe.value,
+                division=division.value,
+                style=competiteur.code_style,
+                licence=competiteur.id_federal.strip(),
+                club=noms_clubs.get(competiteur.code_club, competiteur.code_club),
+                scores=scores,
+                rang=ligne.rang,
+            )
+            (absents if all(s is None for s in scores) else archers).append(archer)
+
+    if not archers:
+        raise ErreurMetier("Aucun score validé dans cette compétition : rien à exporter.")
+    if len(archers) > fftl.MAX_ARCHERS:
+        raise ErreurMetier(f"L'outil FFTL accepte au plus {fftl.MAX_ARCHERS} archers.")
+    debut, fin = competition.date_debut, competition.date_fin
+    dates = f"{debut:%d/%m/%Y}" if debut == fin else f"{debut:%d/%m/%Y} au {fin:%d/%m/%Y}"
+    return (
+        ConcoursFftl(
+            dates=dates,
+            club=noms_clubs.get(competition.code_club, ""),
+            lieu=competition.lieu,
+            parcours=[(epreuve.nom, epreuve.bareme_id) for epreuve in epreuves],
+            archers=archers,
+        ),
+        absents,
+    )
 
 
 def departager(

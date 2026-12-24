@@ -123,6 +123,8 @@ Onglet **Classement** :
   cumuler toutes ses épreuves (une colonne par épreuve, un total)
 - Boutons **Exporter CSV / Excel / PDF** dans les deux cas -- une petite
   fenêtre te demande où enregistrer le fichier
+- Pour un concours officiel, **Exporter FFTL** remplit le fichier de la
+  fédération : voir :doc:`export-fftl`
 
 C'est fini -- tu as fait le tour complet. Pour le détail de chaque
 écran, voir :doc:`ecrans`.

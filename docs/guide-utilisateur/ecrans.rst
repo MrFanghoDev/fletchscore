@@ -215,6 +215,9 @@ Plus bas, une section séparée **"Export global (toute la
 compétition)"** : un sélecteur de compétition (pas d'épreuve) et ses 3
 boutons d'export -- une colonne par épreuve, plus un total cumulé.
 
+Un quatrième bouton, **"Exporter FFTL"**, remplit l'outil officiel de la
+fédération : voir :doc:`export-fftl`.
+
 La liste du classement s'affiche en dessous, groupée par catégorie
 (sexe + tranche d'âge + style), triée par total décroissant.
 
