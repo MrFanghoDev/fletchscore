@@ -63,6 +63,12 @@ C'est normal : la connexion est chiffrée, mais avec un certificat créé par
 ton ordinateur, que le téléphone ne connaît pas. Il faut l'accepter une
 fois. Vérifie que l'adresse est bien celle affichée par FletchScore.
 
+Un export dit « Écriture refusée »
+=====================================
+
+Le fichier est sans doute encore ouvert dans Excel ou un autre programme :
+ferme-le, puis recommence.
+
 L'export PDF échoue avec « fpdf2 n'est pas installée »
 =========================================================
 

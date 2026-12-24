@@ -21,6 +21,7 @@ import customtkinter as ctk
 from fletchscore import services
 from fletchscore.gui.champ_date import ChampDate
 from fletchscore.gui.dialogue_fichier import demander_chemin
+from fletchscore.gui.ecriture_fichier import essayer_ecriture
 from fletchscore.gui.i18n import traduire
 from fletchscore.io.import_csv import (
     exporter_clubs_csv,
@@ -129,8 +130,10 @@ class EcranCompetiteurs(ctk.CTkFrame):
         if not chemin:
             return  # annulé -- pas une erreur
 
-        exporter_clubs_csv(db.list_clubs(self.conn), chemin)
-        self._afficher_rapport(self._t("competiteurs_clubs_exported", chemin=chemin))
+        erreur = essayer_ecriture(
+            lambda: exporter_clubs_csv(db.list_clubs(self.conn), chemin), chemin, self.lang
+        )
+        self._afficher_rapport(erreur or self._t("competiteurs_clubs_exported", chemin=chemin))
 
     def _exporter_competiteurs(self) -> None:
         chemin = demander_chemin(
@@ -142,8 +145,14 @@ class EcranCompetiteurs(ctk.CTkFrame):
         if not chemin:
             return
 
-        exporter_competiteurs_csv(db.list_competiteurs(self.conn), chemin)
-        self._afficher_rapport(self._t("competiteurs_competiteurs_exported", chemin=chemin))
+        erreur = essayer_ecriture(
+            lambda: exporter_competiteurs_csv(db.list_competiteurs(self.conn), chemin),
+            chemin,
+            self.lang,
+        )
+        self._afficher_rapport(
+            erreur or self._t("competiteurs_competiteurs_exported", chemin=chemin)
+        )
 
     # -- Ajout manuel ------------------------------------------------------
 

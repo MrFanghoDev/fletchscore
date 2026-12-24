@@ -169,5 +169,23 @@ class TestExporterClassementGlobalExcel(unittest.TestCase):
         self.assertEqual(lignes[0][0], "Aucun compétiteur classé.")
 
 
+class TestTitreFeuille(unittest.TestCase):
+    def test_nom_refuse_par_excel(self):
+        """Une épreuve « Flint 1/2 » faisait échouer l'export (issue #58)."""
+        for titre, attendu in (
+            ("Flint 1/2", "Flint 1-2"),
+            ("[a]:*?\\b", "-a-----b"),
+            ("", "Classement"),
+        ):
+            for exporter in (
+                lambda sortie, t: exporter_classement_excel({}, sortie, titre_feuille=t),
+                lambda sortie, t: exporter_classement_global_excel([], {}, sortie, titre_feuille=t),
+            ):
+                with self.subTest(titre):
+                    sortie = io.BytesIO()
+                    exporter(sortie, titre)
+                    self.assertEqual(load_workbook(sortie).active.title, attendu)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,7 @@ en attendant, ce tableau reprend les mêmes colonnes que l'export CSV.
 
 from __future__ import annotations
 
+import re
 from typing import BinaryIO
 
 from openpyxl import Workbook
@@ -30,7 +31,7 @@ def exporter_classement_excel(
     par catégorie (triées alphabétiquement) sur une seule feuille."""
     classeur = Workbook()
     feuille = classeur.active
-    feuille.title = titre_feuille[:31]  # limite Excel : 31 caractères max
+    feuille.title = _titre_feuille(titre_feuille)  # limite Excel : 31 caractères max
 
     for index, largeur in enumerate(_LARGEURS_COLONNES, start=1):
         lettre = feuille.cell(row=1, column=index).column_letter
@@ -87,6 +88,11 @@ def _ecrire_ligne_competiteur(
         feuille.cell(row=ligne, column=colonne, value=valeur)
 
 
+def _titre_feuille(titre: str) -> str:
+    """Excel refuse certains caractères (« Flint 1/2 ») et plus de 31 signes."""
+    return re.sub(r"[\[\]:*?/\\]", "-", titre)[:31].strip("'") or "Classement"
+
+
 def _ecrire_sortie(classeur: Workbook, destination: str | BinaryIO) -> None:
     classeur.save(destination)
 
@@ -103,7 +109,7 @@ def exporter_classement_global_excel(
     format, même principe ici en Excel)."""
     classeur = Workbook()
     feuille = classeur.active
-    feuille.title = titre_feuille[:31]
+    feuille.title = _titre_feuille(titre_feuille)
 
     entetes = ("Rang", "Id fédéral", "Nom", "Prénom", *[e.nom for e in epreuves], "Total", "X")
     largeurs = (6, 14, 18, 18, *([12] * len(epreuves)), 8, 6)

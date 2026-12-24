@@ -133,6 +133,12 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "competiteurs_import_competiteurs_prompt": "Chemin de competiteurs.csv à importer",
         "competiteurs_export_clubs_prompt": "Chemin où exporter clubs.csv",
         "competiteurs_export_competiteurs_prompt": "Chemin où exporter competiteurs.csv",
+        "export_refuse": (
+            "Écriture refusée : {chemin}. Si ce fichier est ouvert dans un autre "
+            "programme (Excel...), ferme-le puis recommence."
+        ),
+        "export_dossier_absent": "Ce dossier n'existe pas, rien n'a été écrit : {chemin}",
+        "export_impossible": "Impossible d'écrire {chemin} ({raison}).",
         "competiteurs_clubs_exported": "Clubs exportés vers {chemin}",
         "competiteurs_competiteurs_exported": "Compétiteurs exportés vers {chemin}",
         "competiteurs_add_club_title": "Ajouter un club",
@@ -566,6 +572,12 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "competiteurs_import_competiteurs_prompt": "Path to competitors.csv to import",
         "competiteurs_export_clubs_prompt": "Path to export clubs.csv to",
         "competiteurs_export_competiteurs_prompt": "Path to export competitors.csv to",
+        "export_refuse": (
+            "Writing refused: {chemin}. If this file is open in another program "
+            "(Excel...), close it and try again."
+        ),
+        "export_dossier_absent": "This folder doesn't exist, nothing was written: {chemin}",
+        "export_impossible": "Couldn't write {chemin} ({raison}).",
         "competiteurs_clubs_exported": "Clubs exported to {chemin}",
         "competiteurs_competiteurs_exported": "Competitors exported to {chemin}",
         "competiteurs_add_club_title": "Add a club",

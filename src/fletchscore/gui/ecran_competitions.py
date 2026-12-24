@@ -15,6 +15,7 @@ import customtkinter as ctk
 from fletchscore import services
 from fletchscore.gui.champ_date import ChampDate
 from fletchscore.gui.dialogue_fichier import demander_chemin
+from fletchscore.gui.ecriture_fichier import essayer_ecriture, nom_fichier_propose
 from fletchscore.gui.i18n import traduire
 from fletchscore.io.sauvegarde_competition import (
     ErreurSauvegarde,
@@ -415,7 +416,7 @@ class EcranCompetitions(ctk.CTkFrame):
         clubs/compétiteurs/barèmes référencés, pour un fichier
         réimportable seul sur une autre machine."""
         self._afficher_erreur_competition("")
-        nom_fichier = f"{competition.nom.replace(' ', '_')}.json"
+        nom_fichier = nom_fichier_propose(competition.nom.replace(" ", "_"), ".json")
         chemin = demander_chemin(
             self, self._t("competitions_backup_prompt"), nom_fichier, self.lang
         )
@@ -423,9 +424,14 @@ class EcranCompetitions(ctk.CTkFrame):
             return  # annulé -- pas une erreur
 
         try:
-            exporter_competition(self.conn, competition.id, chemin)
+            erreur_ecriture = essayer_ecriture(
+                lambda: exporter_competition(self.conn, competition.id, chemin), chemin, self.lang
+            )
         except ErreurSauvegarde as erreur:
             self._afficher_erreur_competition(str(erreur))
+            return
+        if erreur_ecriture:
+            self._afficher_erreur_competition(erreur_ecriture)
             return
 
         self._afficher_info_competition(self._t("competitions_backed_up", chemin=chemin))

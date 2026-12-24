@@ -14,6 +14,7 @@ import customtkinter as ctk
 
 from fletchscore import services
 from fletchscore.gui.dialogue_fichier import demander_chemin
+from fletchscore.gui.ecriture_fichier import essayer_ecriture, nom_fichier_propose
 from fletchscore.gui.i18n import traduire
 from fletchscore.io.export.csv import exporter_classement_csv, exporter_classement_global_csv
 from fletchscore.io.export.excel import (
@@ -137,12 +138,20 @@ class EcranClassement(ctk.CTkFrame):
             return
 
         chemin = demander_chemin(
-            self, self._t("classement_export_path_csv"), f"{epreuve.nom}.csv", self.lang
+            self,
+            self._t("classement_export_path_csv"),
+            nom_fichier_propose(epreuve.nom, ".csv"),
+            self.lang,
         )
         if not chemin:
             return
 
-        exporter_classement_csv(classement, chemin)
+        erreur = essayer_ecriture(
+            lambda: exporter_classement_csv(classement, chemin), chemin, self.lang
+        )
+        if erreur:
+            self._afficher_erreur_export(erreur)
+            return
         self._afficher_info_export(self._t("classement_exported", chemin=chemin))
 
     def _exporter_excel(self) -> None:
@@ -153,12 +162,22 @@ class EcranClassement(ctk.CTkFrame):
             return
 
         chemin = demander_chemin(
-            self, self._t("classement_export_path_excel"), f"{epreuve.nom}.xlsx", self.lang
+            self,
+            self._t("classement_export_path_excel"),
+            nom_fichier_propose(epreuve.nom, ".xlsx"),
+            self.lang,
         )
         if not chemin:
             return
 
-        exporter_classement_excel(classement, chemin, titre_feuille=epreuve.nom)
+        erreur = essayer_ecriture(
+            lambda: exporter_classement_excel(classement, chemin, titre_feuille=epreuve.nom),
+            chemin,
+            self.lang,
+        )
+        if erreur:
+            self._afficher_erreur_export(erreur)
+            return
         self._afficher_info_export(self._t("classement_exported", chemin=chemin))
 
     def _exporter_pdf(self) -> None:
@@ -175,12 +194,22 @@ class EcranClassement(ctk.CTkFrame):
             return
 
         chemin = demander_chemin(
-            self, self._t("classement_export_path_pdf"), f"{epreuve.nom}.pdf", self.lang
+            self,
+            self._t("classement_export_path_pdf"),
+            nom_fichier_propose(epreuve.nom, ".pdf"),
+            self.lang,
         )
         if not chemin:
             return
 
-        exporter_classement_pdf(classement, chemin, titre=epreuve.nom)
+        erreur = essayer_ecriture(
+            lambda: exporter_classement_pdf(classement, chemin, titre=epreuve.nom),
+            chemin,
+            self.lang,
+        )
+        if erreur:
+            self._afficher_erreur_export(erreur)
+            return
         self._afficher_info_export(self._t("classement_exported", chemin=chemin))
 
     # -- Export global (toutes les épreuves d'une compétition) ----------
@@ -272,13 +301,18 @@ class EcranClassement(ctk.CTkFrame):
         chemin = demander_chemin(
             self,
             self._t("classement_export_global_path_csv"),
-            f"{competition.nom}.csv",
+            nom_fichier_propose(competition.nom, ".csv"),
             self.lang,
         )
         if not chemin:
             return
 
-        exporter_classement_global_csv(epreuves, classement, chemin)
+        erreur = essayer_ecriture(
+            lambda: exporter_classement_global_csv(epreuves, classement, chemin), chemin, self.lang
+        )
+        if erreur:
+            self._afficher_erreur_export_global(erreur)
+            return
         self._afficher_info_export_global(self._t("classement_global_exported", chemin=chemin))
 
     def _exporter_global_excel(self) -> None:
@@ -291,15 +325,22 @@ class EcranClassement(ctk.CTkFrame):
         chemin = demander_chemin(
             self,
             self._t("classement_export_global_path_excel"),
-            f"{competition.nom}.xlsx",
+            nom_fichier_propose(competition.nom, ".xlsx"),
             self.lang,
         )
         if not chemin:
             return
 
-        exporter_classement_global_excel(
-            epreuves, classement, chemin, titre_feuille=competition.nom
+        erreur = essayer_ecriture(
+            lambda: exporter_classement_global_excel(
+                epreuves, classement, chemin, titre_feuille=competition.nom
+            ),
+            chemin,
+            self.lang,
         )
+        if erreur:
+            self._afficher_erreur_export_global(erreur)
+            return
         self._afficher_info_export_global(self._t("classement_global_exported", chemin=chemin))
 
     def _exporter_global_pdf(self) -> None:
@@ -318,13 +359,22 @@ class EcranClassement(ctk.CTkFrame):
         chemin = demander_chemin(
             self,
             self._t("classement_export_global_path_pdf"),
-            f"{competition.nom}.pdf",
+            nom_fichier_propose(competition.nom, ".pdf"),
             self.lang,
         )
         if not chemin:
             return
 
-        exporter_classement_global_pdf(epreuves, classement, chemin, titre=competition.nom)
+        erreur = essayer_ecriture(
+            lambda: exporter_classement_global_pdf(
+                epreuves, classement, chemin, titre=competition.nom
+            ),
+            chemin,
+            self.lang,
+        )
+        if erreur:
+            self._afficher_erreur_export_global(erreur)
+            return
         self._afficher_info_export_global(self._t("classement_global_exported", chemin=chemin))
 
     # -- Départage d'une égalité ------------------------------------------
