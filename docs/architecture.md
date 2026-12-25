@@ -480,19 +480,13 @@ poussé avant d'attaquer la v0.2 (vue compétiteur, lecture seule).
   nom + date pour éviter une collision si deux épreuves portent le même
   nom). Export PDF pas encore fait à ce stade -- voir l'entrée suivante.
 
-- **`exporter_classement_global_pdf()` : page en paysage, largeur de
-  colonne avec plancher.** Le nombre de colonnes dépend du nombre
-  d'épreuves de la compétition -- contrairement au classement par
-  épreuve (toujours 4 colonnes fixes), impossible de fixer des largeurs
-  à l'avance. Paysage plutôt que portrait pour donner plus de place ;
-  largeur par épreuve calculée en divisant l'espace restant, avec un
-  plancher de 20mm pour qu'une compétition à beaucoup d'épreuves se
-  resserre plutôt que de planter (testé explicitement avec 10 épreuves,
-  au-delà de ce que la page peut proprement afficher -- pas de gestion
-  de retour à la ligne ni de rotation de texte : au-delà d'une poignée
-  d'épreuves, l'export CSV/Excel reste plus lisible que le PDF). Bouton
-  GUI toujours pas fait pour le classement global (CSV, Excel, PDF) --
-  seul le classement par épreuve est branché dans `ecran_classement.py`.
+- **PDF de classement (`io/export/pdf.py`) : un seul tableau pour les deux
+  exports.** Portrait jusqu'à 4 épreuves, paysage au-delà ; le club garde au
+  moins 32 mm et ce sont les colonnes d'épreuves qui se resserrent. Un texte
+  trop long est réduit, puis coupé : rien ne déborde. L'en-tête vient de
+  `services.entete_classement()`. Les polices de base de fpdf2 sont limitées
+  à latin-1 : tout texte passe par `_imprimable()`, car un « œ » ou un « ’ »
+  dans un nom faisait échouer l'export.
 
 - **Bouton GUI de l'export global, ajouté après coup.** Signalé par
   l'utilisateur ("sur quel bouton appuyer ?") -- il avait raison, aucun

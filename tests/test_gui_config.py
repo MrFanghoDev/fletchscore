@@ -30,6 +30,12 @@ class TestConfigGui(unittest.TestCase):
         config = ConfigGui()
         self.assertIsNone(config.http_port)
 
+    def test_logo_club_relu(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / "gui.toml"
+            sauvegarder(ConfigGui(logo_club=r"C:\club\logo été.png"), chemin)
+            self.assertEqual(charger(chemin).logo_club, r"C:\club\logo été.png")
+
     def test_modele_fftl_chemin_windows_relu_a_l_identique(self):
         with tempfile.TemporaryDirectory() as dossier:
             chemin = Path(dossier) / "gui.toml"

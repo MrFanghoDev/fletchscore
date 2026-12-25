@@ -23,6 +23,7 @@ from datetime import date, datetime
 
 from fletchscore import securite
 from fletchscore.io.export import fftl
+from fletchscore.io.export.entete import EnTeteClassement
 from fletchscore.io.export.fftl import ArcherFftl, ConcoursFftl
 from fletchscore.models import (
     STYLES_IFAA,
@@ -1558,6 +1559,45 @@ def classement_global_competition(
     return epreuves, classement
 
 
+def _dates_competition(competition: Competition) -> str:
+    debut, fin = competition.date_debut, competition.date_fin
+    return f"{debut:%d/%m/%Y}" if debut == fin else f"{debut:%d/%m/%Y} au {fin:%d/%m/%Y}"
+
+
+def entete_classement(
+    conn: sqlite3.Connection, competition_id: str, epreuve_id: str | None = None
+) -> EnTeteClassement:
+    """En-tête du PDF de classement, pour toute la compétition ou une seule
+    de ses épreuves."""
+    competition = db.get_competition(conn, competition_id)
+    if competition is None:
+        raise ErreurMetier("Compétition introuvable.")
+    noms_clubs = {club.code_club: club.nom for club in db.list_clubs(conn)}
+    descriptions = []
+    dates = _dates_competition(competition)
+    for epreuve in db.list_epreuves_by_competition(conn, competition_id):
+        if epreuve_id not in (None, epreuve.id):
+            continue
+        bareme = db.get_bareme(conn, epreuve.bareme_id)
+        description = epreuve.nom
+        if bareme is not None and bareme.nom.lower() != epreuve.nom.lower():
+            description += f" ({bareme.nom})"
+        if epreuve_id is not None:
+            dates = f"{epreuve.date:%d/%m/%Y}"
+        elif competition.date_debut != competition.date_fin:
+            description += f" le {epreuve.date:%d/%m}"
+        descriptions.append(description)
+    return EnTeteClassement(
+        titre=competition.nom,
+        club=noms_clubs.get(competition.code_club, ""),
+        dates=dates,
+        lieu=competition.lieu,
+        epreuves=descriptions,
+        noms_clubs=noms_clubs,
+        noms_styles={style.code: style.libelle for style in db.list_styles(conn)},
+    )
+
+
 def donnees_outil_fftl(
     conn: sqlite3.Connection, competition_id: str
 ) -> tuple[ConcoursFftl, list[ArcherFftl]]:
@@ -1618,11 +1658,9 @@ def donnees_outil_fftl(
         raise ErreurMetier("Aucun score validé dans cette compétition : rien à exporter.")
     if len(archers) > fftl.MAX_ARCHERS:
         raise ErreurMetier(f"L'outil FFTL accepte au plus {fftl.MAX_ARCHERS} archers.")
-    debut, fin = competition.date_debut, competition.date_fin
-    dates = f"{debut:%d/%m/%Y}" if debut == fin else f"{debut:%d/%m/%Y} au {fin:%d/%m/%Y}"
     return (
         ConcoursFftl(
-            dates=dates,
+            dates=_dates_competition(competition),
             club=noms_clubs.get(competition.code_club, ""),
             lieu=competition.lieu,
             parcours=[(epreuve.nom, epreuve.bareme_id) for epreuve in epreuves],

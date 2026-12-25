@@ -187,6 +187,10 @@ Import / export
          :members:
          :show-inheritance:
 
+      .. automodule:: fletchscore.io.export.entete
+         :members:
+         :show-inheritance:
+
 Scoring et référentiels
 =============================
 

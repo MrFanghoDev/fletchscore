@@ -1212,19 +1212,12 @@ tranchés" dans le cahier des charges.
       seulement à ajouter les entrées `Bareme` correspondantes
       (`nb_series`/`fleches_par_volee` adaptés, ou approximés comme pour
       Field/Hunter -- voir plus haut) -- pas un nouveau moteur.
-- [ ] **Templates PDF personnalisables (logo de club, en-tête)** --
-      demande de l'utilisateur, notée pour plus tard ("à un moment
-      donné"), pas commencée. La place existe déjà : `web/assets/club/`
-      est gitignoré et réservé depuis le début à ce genre de données
-      propres à un club (voir `.gitignore`), jamais pensé jusqu'ici pour
-      les exports PDF spécifiquement. Ce que ça demanderait le moment
-      venu : charger une image depuis ce dossier et l'insérer via
-      `pdf.image()` (fpdf2 le permet nativement) dans l'en-tête
-      d'`io/export/pdf.py` ; si "template" veut dire plus qu'un logo
-      (mise en page personnalisée, plusieurs modèles au choix), une vraie
-      conception reste à faire avec l'utilisateur avant de coder --
-      terme volontairement resté vague pour l'instant, à préciser quand
-      le besoin deviendra concret.
+- [x] **PDF de classement avec logo de club et en-tête (issues #9, #61)** --
+      présentation d'un concours officiel : club, dates, lieu, épreuves,
+      bande par catégorie, pages numérotées. Le chemin du logo est dans
+      `config/gui.toml` (`logo_club`) : `web/assets/club/` n'est pas
+      accessible dans les exécutables. Licences sur demande seulement. Logos
+      FFTL/IFAA en attente de l'accord de la fédération.
 - [x] **`roadmap.md`/`architecture.md` intégrés à la doc Sphinx** --
       demande de l'utilisateur ("ces fichiers ne sont que gérés en
       config et peu visibles"). `myst-parser` ajouté (`docs/

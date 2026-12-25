@@ -59,6 +59,9 @@ class ConfigGui:
     """Dernier chemin donné pour l'outil officiel FFTL, reproposé à
     l'export suivant (voir ``io.export.fftl``)."""
 
+    logo_club: str = ""
+    """Chemin de l'image posée en haut des classements PDF."""
+
     def __post_init__(self) -> None:
         if self.theme not in THEMES_VALIDES:
             raise ValueError(
@@ -118,6 +121,9 @@ def charger(chemin: Path | str = CHEMIN_PAR_DEFAUT) -> ConfigGui:
     modele_fftl = donnees.get("modele_fftl", "")
     if not isinstance(modele_fftl, str):
         modele_fftl = ""
+    logo_club = donnees.get("logo_club", "")
+    if not isinstance(logo_club, str):
+        logo_club = ""
 
     return ConfigGui(
         theme=theme,
@@ -125,6 +131,7 @@ def charger(chemin: Path | str = CHEMIN_PAR_DEFAUT) -> ConfigGui:
         http_port=http_port,
         https_actif=https_actif,
         modele_fftl=modele_fftl,
+        logo_club=logo_club,
     )
 
 
@@ -154,9 +161,13 @@ def sauvegarder(config: ConfigGui, chemin: Path | str = CHEMIN_PAR_DEFAUT) -> No
     # True faute de valeur écrite).
     contenu += f"https_actif = {str(config.https_actif).lower()}\n"
 
-    if config.modele_fftl:
-        # Les échappements JSON (« \\ » des chemins Windows) valent en TOML.
-        contenu += f"modele_fftl = {json.dumps(config.modele_fftl, ensure_ascii=False)}\n"
+    for cle, chemin_choisi in (
+        ("modele_fftl", config.modele_fftl),
+        ("logo_club", config.logo_club),
+    ):
+        if chemin_choisi:
+            # Les échappements JSON (« \\ » des chemins Windows) valent en TOML.
+            contenu += f"{cle} = {json.dumps(chemin_choisi, ensure_ascii=False)}\n"
 
     temporaire = chemin.with_suffix(chemin.suffix + ".tmp")
     temporaire.write_text(contenu, encoding="utf-8")

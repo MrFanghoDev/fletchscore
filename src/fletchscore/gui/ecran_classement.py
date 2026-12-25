@@ -12,6 +12,7 @@ import sqlite3
 from pathlib import Path
 
 import customtkinter as ctk
+from PIL import Image
 
 from fletchscore import services
 from fletchscore.gui import config as gui_config
@@ -51,6 +52,7 @@ class EcranClassement(ctk.CTkFrame):
         self._construire_selecteur_epreuve()
         self._construire_controles_export()
         self._construire_controles_export_global()
+        self._construire_options_pdf()
         self._construire_bascule_affichage()
         self._construire_zone_classement()
         self._rafraichir_epreuves()
@@ -210,19 +212,28 @@ class EcranClassement(ctk.CTkFrame):
             return
 
         erreur = essayer_ecriture(
-            lambda: exporter_classement_pdf(classement, chemin, titre=epreuve.nom),
+            lambda: exporter_classement_pdf(
+                classement,
+                chemin,
+                services.entete_classement(self.conn, epreuve.competition_id, epreuve.id),
+                licences=bool(self.case_licences.get()),
+                logo=self._logo_club(),
+            ),
             chemin,
             self.lang,
         )
         if erreur:
             self._afficher_erreur_export(erreur)
             return
-        self._afficher_info_export(self._t("classement_exported", chemin=chemin))
+        self._afficher_info_export(
+            self._t("classement_exported", chemin=chemin) + self._note_logo()
+        )
 
     # -- Export global (toutes les épreuves d'une compétition) ----------
 
     def _construire_controles_export_global(self) -> None:
         cadre = ctk.CTkFrame(self)
+        self.cadre_export_global = cadre
         cadre.grid(row=2, column=0, sticky="ew", pady=(0, 10))
         cadre.grid_columnconfigure(1, weight=1)
 
@@ -454,7 +465,12 @@ class EcranClassement(ctk.CTkFrame):
 
         erreur = essayer_ecriture(
             lambda: exporter_classement_global_pdf(
-                epreuves, classement, chemin, titre=competition.nom
+                epreuves,
+                classement,
+                chemin,
+                services.entete_classement(self.conn, competition.id),
+                licences=bool(self.case_licences.get()),
+                logo=self._logo_club(),
             ),
             chemin,
             self.lang,
@@ -462,7 +478,59 @@ class EcranClassement(ctk.CTkFrame):
         if erreur:
             self._afficher_erreur_export_global(erreur)
             return
-        self._afficher_info_export_global(self._t("classement_global_exported", chemin=chemin))
+        self._afficher_info_export_global(
+            self._t("classement_global_exported", chemin=chemin) + self._note_logo()
+        )
+
+    # -- Options des deux exports PDF ---------------------------------------
+
+    def _construire_options_pdf(self) -> None:
+        cadre = ctk.CTkFrame(self.cadre_export_global, fg_color="transparent")
+        cadre.grid(row=3, column=0, columnspan=6, sticky="w", padx=10, pady=(0, 10))
+        self.case_licences = ctk.CTkCheckBox(cadre, text=self._t("classement_pdf_licences"))
+        self.case_licences.grid(row=0, column=0, padx=(0, 15))
+        self.bouton_logo = ctk.CTkButton(
+            cadre, width=150, fg_color="gray40", command=self._basculer_logo
+        )
+        self.bouton_logo.grid(row=0, column=1)
+        self._rafraichir_bouton_logo()
+
+    def _rafraichir_bouton_logo(self) -> None:
+        present = bool(self.winfo_toplevel().config_gui.logo_club)
+        cle = "classement_logo_retirer" if present else "classement_logo_choisir"
+        self.bouton_logo.configure(text=self._t(cle))
+
+    def _logo_club(self) -> str:
+        return self.winfo_toplevel().config_gui.logo_club
+
+    def _note_logo(self) -> str:
+        """Prévient que le PDF est sorti sans logo : fichier déplacé ou effacé."""
+        logo = self._logo_club()
+        if not logo or Path(logo).is_file():
+            return ""
+        return "\n" + self._t("classement_logo_absent", chemin=logo)
+
+    def _basculer_logo(self) -> None:
+        """Choisit le logo du club, ou le retire s'il y en a déjà un."""
+        self._afficher_erreur_export_global("")
+        config = self.winfo_toplevel().config_gui
+        if config.logo_club:
+            config.logo_club = ""
+        else:
+            chemin = demander_chemin(self, self._t("classement_logo_chemin"), "", self.lang)
+            if not chemin:
+                return
+            try:
+                with Image.open(chemin) as image:
+                    image.load()
+            except (OSError, ValueError):
+                self._afficher_erreur_export_global(
+                    self._t("classement_logo_invalide", chemin=chemin)
+                )
+                return
+            config.logo_club = str(Path(chemin).resolve())
+        gui_config.sauvegarder(config)
+        self._rafraichir_bouton_logo()
 
     # -- Départage d'une égalité ------------------------------------------
 

@@ -221,6 +221,15 @@ Plus bas, une section séparée **"Export global (toute la
 compétition)"** : un sélecteur de compétition (pas d'épreuve) et ses 3
 boutons d'export -- une colonne par épreuve, plus un total cumulé.
 
+Les deux PDF portent le club organisateur, le nom de la compétition, les
+dates, le lieu et les épreuves. Renseigne le club et le lieu dans l'écran
+**Compétitions**. Deux réglages leur sont communs :
+
+- **Ajouter le logo du club** : donne le chemin d'une image ``.png`` ou
+  ``.jpg``. FletchScore retient ce chemin : ne déplace pas le fichier.
+- **PDF avec les n° de licence** : pour l'envoi à la fédération. Laisse la case
+  décochée pour un classement affiché ou publié.
+
 Un quatrième bouton, **"Exporter FFTL"**, remplit l'outil officiel de la
 fédération : voir :doc:`export-fftl`.
 
