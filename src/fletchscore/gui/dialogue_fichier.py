@@ -1,24 +1,22 @@
-"""Fenêtre de saisie de chemin -- remplace tkinter.filedialog.
+"""Fenêtre qui demande un chemin de fichier.
 
-⚠️ Non vérifié dans l'environnement de développement (pas d'affichage
-disponible).
-
-Contournement d'un bug observé sur Pydroid/Android : le sélecteur de
-fichier natif (``tkinter.filedialog.askopenfilename``/
-``asksaveasfilename``) bloque l'application dès sa deuxième invocation
-dans la même session, même sur le même bouton -- signalé par
-l'utilisateur, pas reproductible ici (pas d'affichage). Cette fenêtre
-n'utilise que des widgets customtkinter classiques, sans jamais appeler
-le sélecteur natif de l'OS, pour éviter ce chemin de code entièrement.
-
-L'utilisateur tape ou colle le chemin lui-même plutôt que de le
-sélectionner visuellement -- moins pratique, mais fiable.
+Le chemin peut toujours être tapé ou collé. Sur ordinateur, un bouton
+« Parcourir... » ouvre en plus la fenêtre de choix du système. Il est absent
+sur Android : dans Pydroid, cette fenêtre bloque l'application à sa deuxième
+ouverture (voir ``gui/chemins.py``).
 """
 
 from __future__ import annotations
 
+from tkinter import filedialog
+
 import customtkinter as ctk
 
+from fletchscore.gui.chemins import (
+    nettoyer_chemin,
+    options_selecteur,
+    selecteur_natif_disponible,
+)
 from fletchscore.gui.i18n import traduire
 
 
@@ -29,8 +27,11 @@ class _FenetreChemin(ctk.CTkToplevel):
         titre: str,
         valeur_initiale: str,
         lang: str = "fr",
+        ouvrir: str = "",
     ) -> None:
         super().__init__(parent)
+        self.lang = lang
+        self.ouvrir = ouvrir
         self.resultat: str | None = None
 
         self.title(titre)
@@ -46,6 +47,10 @@ class _FenetreChemin(ctk.CTkToplevel):
 
         cadre_boutons = ctk.CTkFrame(self, fg_color="transparent")
         cadre_boutons.pack(pady=10)
+        if selecteur_natif_disponible():
+            ctk.CTkButton(
+                cadre_boutons, text=traduire("parcourir", lang), command=self._parcourir
+            ).pack(side="left", padx=5)
         ctk.CTkButton(cadre_boutons, text="OK", command=self._valider).pack(side="left", padx=5)
         ctk.CTkButton(
             cadre_boutons,
@@ -64,8 +69,20 @@ class _FenetreChemin(ctk.CTkToplevel):
         self.after(50, self.grab_set)
         self.wait_window(self)
 
+    def _parcourir(self) -> None:
+        demander = filedialog.askopenfilename if self.ouvrir else filedialog.asksaveasfilename
+        options = options_selecteur(
+            nettoyer_chemin(self.champ.get()), self.ouvrir, traduire("tous_les_fichiers", self.lang)
+        )
+        chemin = demander(parent=self, **options)
+        if chemin:  # vide si annulé : ce qui était saisi reste
+            self.champ.delete(0, "end")
+            self.champ.insert(0, chemin)
+        self.lift()
+        self.champ.focus()
+
     def _valider(self) -> None:
-        self.resultat = self.champ.get().strip() or None
+        self.resultat = nettoyer_chemin(self.champ.get()) or None
         self.destroy()
 
     def _annuler(self) -> None:
@@ -78,12 +95,10 @@ def demander_chemin(
     titre: str,
     valeur_initiale: str = "",
     lang: str = "fr",
+    ouvrir: str = "",
 ) -> str | None:
-    """Demande un chemin de fichier à l'utilisateur, saisi à la main.
+    """Demande un chemin de fichier. ``None`` si annulé.
 
-    Retourne ``None`` si annulé -- même contrat que
-    ``tkinter.filedialog`` (chaîne vide = annulé), pour que le code
-    appelant n'ait rien à changer d'autre.
-    """
-    fenetre = _FenetreChemin(parent, titre, valeur_initiale, lang)
-    return fenetre.resultat
+    ``ouvrir`` : motifs du fichier à lire, par exemple ``"*.png *.jpg"``.
+    Vide pour un fichier à créer."""
+    return _FenetreChemin(parent, titre, valeur_initiale, lang, ouvrir).resultat

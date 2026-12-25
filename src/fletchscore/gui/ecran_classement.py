@@ -12,7 +12,6 @@ import sqlite3
 from pathlib import Path
 
 import customtkinter as ctk
-from PIL import Image
 
 from fletchscore import services
 from fletchscore.gui import config as gui_config
@@ -391,7 +390,7 @@ class EcranClassement(ctk.CTkFrame):
 
         config = self.winfo_toplevel().config_gui
         modele = demander_chemin(
-            self, self._t("classement_fftl_modele"), config.modele_fftl, self.lang
+            self, self._t("classement_fftl_modele"), config.modele_fftl, self.lang, "*.xlsm *.xlsx"
         )
         if not modele:
             return
@@ -488,17 +487,7 @@ class EcranClassement(ctk.CTkFrame):
         cadre = ctk.CTkFrame(self.cadre_export_global, fg_color="transparent")
         cadre.grid(row=3, column=0, columnspan=6, sticky="w", padx=10, pady=(0, 10))
         self.case_licences = ctk.CTkCheckBox(cadre, text=self._t("classement_pdf_licences"))
-        self.case_licences.grid(row=0, column=0, padx=(0, 15))
-        self.bouton_logo = ctk.CTkButton(
-            cadre, width=150, fg_color="gray40", command=self._basculer_logo
-        )
-        self.bouton_logo.grid(row=0, column=1)
-        self._rafraichir_bouton_logo()
-
-    def _rafraichir_bouton_logo(self) -> None:
-        present = bool(self.winfo_toplevel().config_gui.logo_club)
-        cle = "classement_logo_retirer" if present else "classement_logo_choisir"
-        self.bouton_logo.configure(text=self._t(cle))
+        self.case_licences.grid(row=0, column=0)
 
     def _logo_club(self) -> str:
         return self.winfo_toplevel().config_gui.logo_club
@@ -509,28 +498,6 @@ class EcranClassement(ctk.CTkFrame):
         if not logo or Path(logo).is_file():
             return ""
         return "\n" + self._t("classement_logo_absent", chemin=logo)
-
-    def _basculer_logo(self) -> None:
-        """Choisit le logo du club, ou le retire s'il y en a déjà un."""
-        self._afficher_erreur_export_global("")
-        config = self.winfo_toplevel().config_gui
-        if config.logo_club:
-            config.logo_club = ""
-        else:
-            chemin = demander_chemin(self, self._t("classement_logo_chemin"), "", self.lang)
-            if not chemin:
-                return
-            try:
-                with Image.open(chemin) as image:
-                    image.load()
-            except (OSError, ValueError):
-                self._afficher_erreur_export_global(
-                    self._t("classement_logo_invalide", chemin=chemin)
-                )
-                return
-            config.logo_club = str(Path(chemin).resolve())
-        gui_config.sauvegarder(config)
-        self._rafraichir_bouton_logo()
 
     # -- Départage d'une égalité ------------------------------------------
 

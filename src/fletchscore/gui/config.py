@@ -60,7 +60,7 @@ class ConfigGui:
     l'export suivant (voir ``io.export.fftl``)."""
 
     logo_club: str = ""
-    """Chemin de l'image posée en haut des classements PDF."""
+    """Chemin du logo du club : panneau latéral et classements PDF."""
 
     def __post_init__(self) -> None:
         if self.theme not in THEMES_VALIDES:

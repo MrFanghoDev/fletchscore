@@ -99,7 +99,7 @@ class EcranCompetiteurs(ctk.CTkFrame):
 
     def _importer_clubs(self) -> None:
         chemin = demander_chemin(
-            self, self._t("competiteurs_import_clubs_prompt"), "clubs.csv", self.lang
+            self, self._t("competiteurs_import_clubs_prompt"), "clubs.csv", self.lang, "*.csv"
         )
         if not chemin:
             return  # annulé par l'organisateur -- pas une erreur
@@ -115,6 +115,7 @@ class EcranCompetiteurs(ctk.CTkFrame):
             self._t("competiteurs_import_competiteurs_prompt"),
             "competiteurs.csv",
             self.lang,
+            "*.csv",
         )
         if not chemin:
             return

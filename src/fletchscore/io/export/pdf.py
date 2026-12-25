@@ -10,19 +10,16 @@ base ne connaissent que les caractères latin-1 : tout texte passe par
 
 from __future__ import annotations
 
-import logging
 import unicodedata
 from datetime import datetime
 from typing import BinaryIO
 
 from fpdf import FPDF
-from PIL import Image
 
 from fletchscore.io.export.entete import EnTeteClassement
+from fletchscore.logo_club import charger_logo
 from fletchscore.models import Competiteur, Epreuve
 from fletchscore.scoring import LigneClassement, LigneClassementGlobal, rang_affiche
-
-logger = logging.getLogger(__name__)
 
 _POLICE = "Helvetica"
 _BANDE = (200, 230, 230)
@@ -100,7 +97,7 @@ class _Document(FPDF):
     def _en_tete_complet(self) -> None:
         haut = self.t_margin
         marge = 0
-        if self.logo and self._poser_logo(haut):
+        if self._poser_logo(haut):
             marge = _COTE_LOGO + 4
         # Même marge à droite, pour que le texte reste centré sur la page.
         largeur = self.epw - 2 * marge
@@ -122,14 +119,10 @@ class _Document(FPDF):
         self.set_y(max(self.get_y(), haut + (_COTE_LOGO if marge else 0)) + 4)
 
     def _poser_logo(self, haut: float) -> bool:
-        try:
-            with Image.open(self.logo) as image:
-                image.thumbnail((600, 600))  # une photo de 5 Mo alourdirait le PDF
-                reduite = image.convert("RGBA")
-        except (OSError, ValueError) as erreur:
-            logger.warning("Logo illisible : %s", erreur)
+        image = charger_logo(self.logo)
+        if image is None:
             return False
-        self.image(reduite, self.l_margin, haut, _COTE_LOGO, _COTE_LOGO, keep_aspect_ratio=True)
+        self.image(image, self.l_margin, haut, _COTE_LOGO, _COTE_LOGO, keep_aspect_ratio=True)
         return True
 
     def _titres_colonnes(self) -> None:

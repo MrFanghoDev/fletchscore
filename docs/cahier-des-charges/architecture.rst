@@ -98,8 +98,9 @@ Arborescence
    │   │   ├── app.py          # fenêtre principale, navigation
    │   │   ├── i18n.py         # textes FR/EN
    │   │   ├── robustesse.py   # absence d'affichage, Ctrl+C
-   │   │   ├── dialogue_fichier.py  # choix de chemin maison (le
-   │   │   │                        # sélecteur natif bloque sur Pydroid)
+   │   │   ├── dialogue_fichier.py  # demande de chemin, « Parcourir » sauf
+   │   │   │                        # sur Android (bloque Pydroid)
+   │   │   ├── chemins.py      # chemins saisis, sans customtkinter
    │   │   └── ecran_*.py      # un fichier par écran
    │   ├── api/competiteur.py  # serveur web local
    │   ├── auth.py, securite.py, certificat_https.py, limiteur_debit.py

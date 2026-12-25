@@ -37,11 +37,15 @@ from fletchscore.gui.robustesse import (
     construire_fenetre,
     construire_gestionnaire_arret,
 )
+from fletchscore.logo_club import charger_logo
 from fletchscore.storage import copie_auto
 from fletchscore.storage.db import ouvrir_base
 
 CHEMIN_BASE_PAR_DEFAUT = Path("fletchscore.db")
 URL_FLETCHAPPS = "https://mrfanghodev.github.io/fletchapps/"
+
+TAILLE_LOGO_CLUB = (180, 60)
+"""Place maximale dans le panneau latéral (largeur, hauteur)."""
 
 
 # Même fichier que celui servi par la vue compétiteur (fletchscore.web
@@ -224,7 +228,7 @@ class FenetrePrincipale(ctk.CTk):
     def _construire_barre_laterale(self) -> None:
         self.barre_laterale = ctk.CTkFrame(self, width=220, corner_radius=0)
         self.barre_laterale.grid(row=0, column=0, sticky="nsew")
-        self.barre_laterale.grid_rowconfigure(len(CLES_SECTIONS) + 2, weight=1)
+        self.barre_laterale.grid_rowconfigure(len(CLES_SECTIONS) + 3, weight=1)
 
         entete = ctk.CTkFrame(self.barre_laterale, fg_color="transparent")
         entete.grid(row=0, column=0, padx=20, pady=(20, 15))
@@ -258,8 +262,11 @@ class FenetrePrincipale(ctk.CTk):
         )
         self.barre_status_label.pack(side="left", padx=(5, 0))
 
+        self.etiquette_logo_club = ctk.CTkLabel(self.barre_laterale, text="")
+        self.rafraichir_logo_club()
+
         self.boutons_sections: dict[str, ctk.CTkButton] = {}
-        for index, cle in enumerate(CLES_SECTIONS, start=2):
+        for index, cle in enumerate(CLES_SECTIONS, start=3):
             bouton = ctk.CTkButton(
                 self.barre_laterale,
                 text=self._t(f"section_{cle}"),
@@ -273,33 +280,26 @@ class FenetrePrincipale(ctk.CTk):
         # (issue #49) -- même principe visuel que la vue compétiteur web
         # (deux/trois boutons, celui actif mis en évidence), pas un
         # simple menu déroulant à ouvrir pour voir les choix.
-        self.langue_caption = ctk.CTkLabel(self.barre_laterale, text=self._t("langue_caption"))
-        self.langue_caption.grid(
-            row=len(CLES_SECTIONS) + 3, column=0, padx=20, pady=(10, 0), sticky="w"
-        )
+        # Légende et boutons sur une même ligne : laisse la place au logo du club.
+        reglages = ctk.CTkFrame(self.barre_laterale, fg_color="transparent")
+        reglages.grid(row=len(CLES_SECTIONS) + 4, column=0, padx=20, pady=(10, 10), sticky="ew")
+        reglages.grid_columnconfigure(1, weight=1)
+
+        self.langue_caption = ctk.CTkLabel(reglages, text=self._t("langue_caption"))
+        self.langue_caption.grid(row=0, column=0, padx=(0, 10), pady=(0, 8), sticky="w")
         self.segment_langue = ctk.CTkSegmentedButton(
-            self.barre_laterale,
-            values=["FR", "EN"],
-            command=self._on_language_change,
+            reglages, values=["FR", "EN"], command=self._on_language_change
         )
         self.segment_langue.set(self.language.upper())
-        self.segment_langue.grid(
-            row=len(CLES_SECTIONS) + 4, column=0, padx=20, pady=(5, 10), sticky="ew"
-        )
+        self.segment_langue.grid(row=0, column=1, pady=(0, 8), sticky="ew")
 
-        self.theme_caption = ctk.CTkLabel(self.barre_laterale, text=self._t("theme_caption"))
-        self.theme_caption.grid(
-            row=len(CLES_SECTIONS) + 5, column=0, padx=20, pady=(10, 0), sticky="w"
-        )
+        self.theme_caption = ctk.CTkLabel(reglages, text=self._t("theme_caption"))
+        self.theme_caption.grid(row=1, column=0, padx=(0, 10), sticky="w")
         self.segment_theme = ctk.CTkSegmentedButton(
-            self.barre_laterale,
-            values=list(ICONES_THEME.values()),
-            command=self._on_theme_change,
+            reglages, values=list(ICONES_THEME.values()), command=self._on_theme_change
         )
         self.segment_theme.set(ICONES_THEME[self.config_gui.theme])
-        self.segment_theme.grid(
-            row=len(CLES_SECTIONS) + 6, column=0, padx=20, pady=(5, 10), sticky="ew"
-        )
+        self.segment_theme.grid(row=1, column=1, sticky="ew")
 
         self.bouton_quitter = ctk.CTkButton(
             self.barre_laterale,
@@ -335,6 +335,30 @@ class FenetrePrincipale(ctk.CTk):
         ).grid(row=len(CLES_SECTIONS) + 9, column=0, padx=20, pady=(0, 10), sticky="w")
 
         self._maj_statut_serveur()
+
+    def rafraichir_logo_club(self) -> None:
+        """Logo du club sous celui de FletchScore, ou rien s'il n'y en a pas."""
+        image = charger_logo(self.config_gui.logo_club)
+        if image is None:
+            self.etiquette_logo_club.grid_remove()
+            return
+        largeur_max, hauteur_max = TAILLE_LOGO_CLUB
+        echelle = min(largeur_max / image.width, hauteur_max / image.height)
+        taille = (max(1, round(image.width * echelle)), max(1, round(image.height * echelle)))
+        self.etiquette_logo_club.configure(image=ctk.CTkImage(image, size=taille))
+        self.etiquette_logo_club.grid(row=2, column=0, padx=20, pady=(0, 12))
+
+    def changer_logo_club(self, chemin: str) -> bool:
+        """Retient et affiche ce logo (vide : le retire). Faux, sans rien
+        changer, si l'image est illisible."""
+        if chemin:
+            if charger_logo(chemin) is None:
+                return False
+            chemin = str(Path(chemin).resolve())
+        self.config_gui.logo_club = chemin
+        gui_config.sauvegarder(self.config_gui)
+        self.rafraichir_logo_club()
+        return True
 
     def _construire_zone_contenu(self) -> None:
         self.zone_contenu = ctk.CTkFrame(self, corner_radius=0, fg_color="transparent")

@@ -36,6 +36,8 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         # -- Textes génériques réutilisés sur plusieurs écrans ------------
         "creer": "Créer",
         "annuler": "Annuler",
+        "parcourir": "Parcourir...",
+        "tous_les_fichiers": "Tous les fichiers",
         # Icône plutôt que texte (issue #47) -- même logique que 💾/📦/🗑
         # sur ces mêmes lignes de liste, pour garder la ligne lisible.
         # Identique en FR/EN : c'est une icône, pas un mot à traduire.
@@ -56,6 +58,12 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "accueil_derniere_epreuve": "Dernière épreuve en date : {libelle}",
         "accueil_aucune_competition": "Aucune compétition enregistrée pour l'instant.",
         "accueil_acces_rapide": "Accès rapide",
+        "logo_club_choisir": "Ajouter le logo du club",
+        "logo_club_retirer": "Retirer le logo du club",
+        "logo_club_aide": "Affiché à gauche et en haut des classements PDF.",
+        "logo_club_chemin": "Chemin du logo du club (.png ou .jpg)",
+        "logo_club_absent": "Logo introuvable : {chemin}. Retire-le, puis ajoute-le à nouveau.",
+        "logo_club_invalide": "Image introuvable ou illisible : {chemin}",
         "accueil_raccourci_competitions_desc": "Créer ou consulter une compétition et ses épreuves",
         "accueil_raccourci_competiteurs_desc": "Importer un CSV ou ajouter un compétiteur",
         "accueil_raccourci_saisie_desc": "Saisir un score, ou valider une proposition reçue en ligne",
@@ -285,11 +293,7 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "classement_global_exported": "Classement global exporté vers {chemin}",
         "classement_export_fftl": "Exporter FFTL",
         "classement_pdf_licences": "PDF avec les n° de licence (pour la fédération)",
-        "classement_logo_choisir": "Ajouter le logo du club",
-        "classement_logo_retirer": "Retirer le logo du club",
-        "classement_logo_chemin": "Chemin du logo pour les PDF (.png ou .jpg)",
         "classement_logo_absent": "Sans logo : fichier introuvable ({chemin})",
-        "classement_logo_invalide": "Image introuvable ou illisible : {chemin}",
         "classement_fftl_modele": "Chemin de ton fichier officiel FFTL (il ne sera pas modifié)",
         "classement_fftl_modele_absent": "Fichier introuvable : {chemin}",
         "classement_fftl_modele_invalide": (
@@ -505,6 +509,8 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         # -- Textes génériques réutilisés sur plusieurs écrans ------------
         "creer": "Create",
         "annuler": "Cancel",
+        "parcourir": "Browse...",
+        "tous_les_fichiers": "All files",
         "modifier": "✏️",  # icône, pas de traduction -- voir la clé FR
         "choisir": "Choose",
         "enregistrer_modifications": "Save changes",
@@ -522,6 +528,12 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "accueil_derniere_epreuve": "Latest event: {libelle}",
         "accueil_aucune_competition": "No competition recorded yet.",
         "accueil_acces_rapide": "Quick access",
+        "logo_club_choisir": "Add the club logo",
+        "logo_club_retirer": "Remove the club logo",
+        "logo_club_aide": "Shown on the left and at the top of PDF rankings.",
+        "logo_club_chemin": "Path to the club logo (.png or .jpg)",
+        "logo_club_absent": "Logo not found: {chemin}. Remove it, then add it again.",
+        "logo_club_invalide": "Image missing or unreadable: {chemin}",
         "accueil_raccourci_competitions_desc": "Create or view a competition and its events",
         "accueil_raccourci_competiteurs_desc": "Import a CSV or add a competitor",
         "accueil_raccourci_saisie_desc": "Enter a score, or validate a proposal received online",
@@ -747,11 +759,7 @@ TRADUCTIONS: dict[str, dict[str, str]] = {
         "classement_global_exported": "Global rankings exported to {chemin}",
         "classement_export_fftl": "Export FFTL",
         "classement_pdf_licences": "PDF with licence numbers (for the federation)",
-        "classement_logo_choisir": "Add the club logo",
-        "classement_logo_retirer": "Remove the club logo",
-        "classement_logo_chemin": "Path to the logo for PDFs (.png or .jpg)",
         "classement_logo_absent": "No logo: file not found ({chemin})",
-        "classement_logo_invalide": "Image missing or unreadable: {chemin}",
         "classement_fftl_modele": "Path to your official FFTL file (it won't be changed)",
         "classement_fftl_modele_absent": "File not found: {chemin}",
         "classement_fftl_modele_invalide": (

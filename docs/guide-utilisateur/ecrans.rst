@@ -20,6 +20,13 @@ récente) et des raccourcis vers les autres écrans.
 
    Écran d'accueil -- résumé chiffré et raccourcis vers les autres écrans.
 
+**Ajouter le logo du club** : choisis une image ``.png`` ou ``.jpg``. Elle
+s'affiche dans la barre de gauche et en haut des classements PDF. FletchScore
+retient son emplacement : ne déplace pas le fichier.
+
+Quand FletchScore demande un fichier, **Parcourir...** ouvre la fenêtre de choix
+habituelle. Sur Android, ce bouton n'existe pas : tape ou colle le chemin.
+
 .. note::
 
    "Dernière activité" affiche l'épreuve la plus récente par sa date,
@@ -223,12 +230,10 @@ boutons d'export -- une colonne par épreuve, plus un total cumulé.
 
 Les deux PDF portent le club organisateur, le nom de la compétition, les
 dates, le lieu et les épreuves. Renseigne le club et le lieu dans l'écran
-**Compétitions**. Deux réglages leur sont communs :
+**Compétitions**, et le logo dans l'écran **Accueil**.
 
-- **Ajouter le logo du club** : donne le chemin d'une image ``.png`` ou
-  ``.jpg``. FletchScore retient ce chemin : ne déplace pas le fichier.
-- **PDF avec les n° de licence** : pour l'envoi à la fédération. Laisse la case
-  décochée pour un classement affiché ou publié.
+Coche **PDF avec les n° de licence** pour l'envoi à la fédération. Laisse la case
+décochée pour un classement affiché ou publié.
 
 Un quatrième bouton, **"Exporter FFTL"**, remplit l'outil officiel de la
 fédération : voir :doc:`export-fftl`.

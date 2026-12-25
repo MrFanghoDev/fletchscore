@@ -446,7 +446,9 @@ class EcranCompetitions(ctk.CTkFrame):
         io.sauvegarde_competition), clubs/compétiteurs/barèmes déjà
         présents réutilisés plutôt que dupliqués."""
         self._afficher_erreur_competition("")
-        chemin = demander_chemin(self, self._t("competitions_restore_prompt"), "", self.lang)
+        chemin = demander_chemin(
+            self, self._t("competitions_restore_prompt"), "", self.lang, "*.json"
+        )
         if not chemin:
             return
 
@@ -715,7 +717,9 @@ class EcranCompetitions(ctk.CTkFrame):
         if self.competition_selectionnee is None:
             return
         self._afficher_erreur_epreuve("")
-        chemin = demander_chemin(self, self._t("inscrits_import_prompt"), "", self.lang)
+        chemin = demander_chemin(
+            self, self._t("inscrits_import_prompt"), "", self.lang, "*.xlsx *.xlsm"
+        )
         if not chemin:
             return
         try:

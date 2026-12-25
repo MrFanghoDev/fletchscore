@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
+from pathlib import Path
 
 import customtkinter as ctk
 
 from fletchscore import services
+from fletchscore.gui.dialogue_fichier import demander_chemin
 from fletchscore.gui.i18n import traduire
 from fletchscore.services import libelle_epreuve
 
@@ -38,6 +40,7 @@ class EcranAccueil(ctk.CTkFrame):
         self._construire_bienvenue()
         self._construire_resume()
         self._construire_raccourcis()
+        self._construire_logo_club()
 
     def _t(self, cle: str, **kwargs: object) -> str:
         return traduire(cle, self.lang, **kwargs)
@@ -110,3 +113,45 @@ class EcranAccueil(ctk.CTkFrame):
                 padx=(0, 10) if index % 2 == 0 else 0,
                 pady=(0, 10),
             )
+
+    # -- Logo du club ------------------------------------------------------
+
+    def _construire_logo_club(self) -> None:
+        cadre = ctk.CTkFrame(self, fg_color="transparent")
+        cadre.grid(row=5, column=0, sticky="ew", pady=(10, 0))
+        self.bouton_logo = ctk.CTkButton(
+            cadre, width=170, fg_color="gray40", command=self._basculer_logo
+        )
+        self.bouton_logo.grid(row=0, column=0, padx=(0, 12))
+        self.info_logo = ctk.CTkLabel(cadre, text="", wraplength=600, justify="left")
+        self.info_logo.grid(row=0, column=1, sticky="w")
+
+        logo = self.winfo_toplevel().config_gui.logo_club
+        self._rafraichir_logo()
+        if logo and not Path(logo).is_file():
+            self._signaler_logo(self._t("logo_club_absent", chemin=logo))
+
+    def _rafraichir_logo(self) -> None:
+        present = bool(self.winfo_toplevel().config_gui.logo_club)
+        self.bouton_logo.configure(
+            text=self._t("logo_club_retirer" if present else "logo_club_choisir")
+        )
+        self.info_logo.configure(text=self._t("logo_club_aide"), text_color="gray60")
+
+    def _signaler_logo(self, message: str) -> None:
+        self.info_logo.configure(text=message, text_color="red")
+
+    def _basculer_logo(self) -> None:
+        """Choisit le logo du club, ou le retire s'il y en a déjà un."""
+        fenetre = self.winfo_toplevel()
+        chemin = ""
+        if not fenetre.config_gui.logo_club:
+            chemin = demander_chemin(
+                self, self._t("logo_club_chemin"), "", self.lang, "*.png *.jpg *.jpeg"
+            )
+            if not chemin:
+                return
+        if not fenetre.changer_logo_club(chemin):
+            self._signaler_logo(self._t("logo_club_invalide", chemin=chemin))
+            return
+        self._rafraichir_logo()
