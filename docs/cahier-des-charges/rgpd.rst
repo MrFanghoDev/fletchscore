@@ -39,6 +39,10 @@ Quelles données, dans quel but, où
        est renseignée (jamais bloquant)
    * - Inscriptions, scores (proposés et validés)
      - Objet même de l'application : classement, export fédération
+   * - Repas, paiement fait ou non, remarque
+     - Accueil et repas du concours. Supprimés avec la compétition ou
+       l'anonymisation de l'archer. N'écris pas d'information de santé dans la
+       remarque (une allergie en est une) sans l'accord de l'archer.
    * - Code d'accès
      - Reconnaître l'archer sur la page compétiteur sans mot de passe --
        seule une empreinte est enregistrée, jamais le code lui-même

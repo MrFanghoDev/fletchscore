@@ -76,6 +76,10 @@ pour le schéma complet et les relations entre elles).
          :members:
          :show-inheritance:
 
+      .. automodule:: fletchscore.models.suivi
+         :members:
+         :show-inheritance:
+
       .. automodule:: fletchscore.models.token
          :members:
          :show-inheritance:

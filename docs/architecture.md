@@ -1679,3 +1679,18 @@ poussé avant d'attaquer la v0.2 (vue compétiteur, lecture seule).
   score.
 - **Copies** : `storage/copie_auto.py`, avant toute migration puis toutes les 10
   minutes.
+
+## Inscriptions du classeur FFTL (tickets #65 et #66)
+
+- **Date de naissance facultative** : `Competiteur.date_naissance` peut valoir
+  `None`. En base c'est une chaîne vide, la colonne étant `NOT NULL` depuis
+  l'origine. La division vient alors de `choix_division`, et `Competiteur.division`
+  est le seul endroit qui tranche.
+- **Licence provisoire** (`SANS-LICENCE-n`) : `services.attribuer_licence` la
+  remplace dans toutes les tables de `db._COLONNES_ID_FEDERAL`. Un test échoue si
+  une nouvelle colonne d'identifiant n'y est pas ajoutée.
+- **Codes de jour** : lus avec leurs espaces. Une première version les retirait,
+  et `D SR` (dimanche, sans repas) devenait `DS R` (deux jours, un repas) : vu en
+  rejouant un vrai classeur, pas par les tests.
+- **Suivi** (`suivi_inscriptions`) : une ligne par archer et par compétition,
+  pas de montant.

@@ -90,7 +90,7 @@ Arborescence
    │   ├── scoring/            # classements, testables sans base ni GUI
    │   ├── io/
    │   │   ├── import_csv.py   # import ET export des clubs et archers
-   │   │   ├── import_inscriptions.py  # feuille d'inscription Excel du club
+   │   │   ├── import_inscriptions.py  # inscriptions Excel (club ou FFTL)
    │   │   ├── ecriture_csv.py # format commun des exports CSV
    │   │   ├── sauvegarde_competition.py  # une compétition en .json
    │   │   └── export/         # classements : csv, excel, pdf
@@ -98,6 +98,7 @@ Arborescence
    │   │   ├── app.py          # fenêtre principale, navigation
    │   │   ├── i18n.py         # textes FR/EN
    │   │   ├── robustesse.py   # absence d'affichage, Ctrl+C
+   │   │   ├── dialogue_suivi.py  # repas et paiements
    │   │   ├── dialogue_fichier.py  # demande de chemin, « Parcourir » sauf
    │   │   │                        # sur Android (bloque Pydroid)
    │   │   ├── chemins.py      # chemins saisis, sans customtkinter

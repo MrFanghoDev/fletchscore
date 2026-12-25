@@ -19,7 +19,7 @@ import secrets
 import sqlite3
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from fletchscore import securite
 from fletchscore.io.export import fftl
@@ -48,9 +48,11 @@ from fletchscore.models import (
     StatutProcuration,
     StatutScore,
     StatutToken,
+    Suivi,
     Token,
     categorie_age,
     divisions_au_choix,
+    licence_provisoire,
 )
 from fletchscore.scoring import classement_global, classement_par_categorie
 from fletchscore.scoring.classement import (
@@ -146,7 +148,7 @@ def creer_competiteur(
     prenom: str,
     code_club: str,
     sexe: Sexe,
-    date_naissance: date,
+    date_naissance: date | None,
     code_style: str,
     licence_valide_jusqu_au: date | None = None,
 ) -> Competiteur:
@@ -194,7 +196,7 @@ def modifier_competiteur(
     prenom: str,
     code_club: str,
     sexe: Sexe,
-    date_naissance: date,
+    date_naissance: date | None,
     code_style: str,
     licence_valide_jusqu_au: date | None = None,
 ) -> Competiteur:
@@ -233,6 +235,23 @@ def modifier_competiteur(
     return competiteur
 
 
+def attribuer_licence(conn: sqlite3.Connection, provisoire: str, licence: str) -> Competiteur:
+    """Remplace un numéro provisoire par la vraie licence. Les inscriptions,
+    scores et accès de l'archer suivent. Réservé aux numéros provisoires : une
+    vraie licence est la clé de l'archer, elle ne se modifie pas."""
+    licence = licence.strip()
+    if not licence_provisoire(provisoire):
+        raise ErreurMetier("Seul un numéro provisoire peut être remplacé.")
+    if db.get_competiteur(conn, provisoire) is None:
+        raise ErreurMetier(f"Compétiteur introuvable : {provisoire}")
+    if not licence:
+        raise ErreurMetier("L'id fédéral ne peut pas être vide.")
+    if db.get_competiteur(conn, licence) is not None:
+        raise ErreurMetier(f"Un compétiteur avec l'id fédéral « {licence} » existe déjà.")
+    db.remplacer_id_federal(conn, provisoire, licence)
+    return db.get_competiteur(conn, licence)
+
+
 def anonymiser_competiteur(conn: sqlite3.Connection, id_federal: str) -> None:
     """Anonymise un compétiteur -- droit à l'effacement RGPD (issue #37).
 
@@ -266,7 +285,7 @@ def anonymiser_competiteur(conn: sqlite3.Connection, id_federal: str) -> None:
         copie_auto.copier(chemin_base)
 
 
-def _date_naissance_approchee(conn: sqlite3.Connection, competiteur: Competiteur) -> date:
+def _date_naissance_approchee(conn: sqlite3.Connection, competiteur: Competiteur) -> date | None:
     """Une date qui ne révèle plus le jour ni le mois, choisie pour laisser
     l'archer dans la même division à chacune de ses compétitions : les
     classements déjà publiés ne doivent pas bouger."""
@@ -283,6 +302,8 @@ def _date_naissance_approchee(conn: sqlite3.Connection, competiteur: Competiteur
         ]
 
     reelle = competiteur.date_naissance
+    if reelle is None:
+        return None
     for approchee in (date(reelle.year, 1, 1), date(reelle.year, 12, 31)):
         try:
             if divisions(approchee) == divisions(reelle):
@@ -388,6 +409,8 @@ class DonneesPersonnellesCompetiteur:
     inscriptions: list[LigneDonneesPersonnelles]
     procurations_comme_mandataire: list[Procuration]
     procurations_comme_mandant: list[Procuration]
+    suivis: list[tuple[str, Suivi]]
+    """Repas et paiement, avec le nom de la compétition."""
 
 
 def rassembler_donnees_personnelles(
@@ -439,6 +462,11 @@ def rassembler_donnees_personnelles(
         inscriptions=lignes,
         procurations_comme_mandataire=comme_mandataire,
         procurations_comme_mandant=comme_mandant,
+        suivis=[
+            (competition.nom, suivi)
+            for competition in db.list_competitions(conn)
+            if (suivi := db.get_suivis(conn, competition.id).get(id_federal)) is not None
+        ],
     )
 
 
@@ -453,7 +481,7 @@ def donnees_personnelles_en_dict(donnees: DonneesPersonnellesCompetiteur) -> dic
         "id_federal": c.id_federal,
         "nom": c.nom,
         "prenom": c.prenom,
-        "date_naissance": c.date_naissance.isoformat(),
+        "date_naissance": c.date_naissance.isoformat() if c.date_naissance else None,
         "club": donnees.club_nom,
         "style": donnees.style_libelle,
         "licence_valide_jusqu_au": (
@@ -469,6 +497,15 @@ def donnees_personnelles_en_dict(donnees: DonneesPersonnellesCompetiteur) -> dic
                 "score_statut": ligne.score_statut.value if ligne.score_statut else None,
             }
             for ligne in donnees.inscriptions
+        ],
+        "repas_et_paiements": [
+            {
+                "competition": nom,
+                "paye": suivi.paye,
+                "repas": [jour.isoformat() for jour in sorted(suivi.repas)],
+                "remarque": suivi.remarque,
+            }
+            for nom, suivi in donnees.suivis
         ],
         "procurations_comme_mandataire": [
             {
@@ -999,6 +1036,58 @@ def lister_competiteurs_non_inscrits(
     ]
 
 
+# ------------------------------------------------ Repas et paiement --
+
+
+def jours_competition(competition: Competition) -> list[date]:
+    nombre = (competition.date_fin - competition.date_debut).days + 1
+    return [competition.date_debut + timedelta(days=n) for n in range(nombre)]
+
+
+def lister_suivis(
+    conn: sqlite3.Connection, competition_id: str
+) -> list[tuple[Competiteur, set[date], Suivi]]:
+    """Archers inscrits à au moins une épreuve, par ordre alphabétique, avec
+    leurs jours de tir et leur suivi (repas, paiement)."""
+    jours: dict[str, set[date]] = {}
+    for epreuve in db.list_epreuves_by_competition(conn, competition_id):
+        for inscription in db.list_inscriptions_by_epreuve(conn, epreuve.id):
+            jours.setdefault(inscription.id_federal, set()).add(epreuve.date)
+    suivis = db.get_suivis(conn, competition_id)
+    archers = [db.get_competiteur(conn, id_federal) for id_federal in jours]
+    archers.sort(key=lambda a: (a.nom.upper(), a.prenom.upper()))
+    return [(a, jours[a.id_federal], suivis.get(a.id_federal, Suivi())) for a in archers]
+
+
+def jours_de_repas(lignes: list[tuple[Competiteur, set[date], Suivi]]) -> list[date]:
+    """Jours à proposer : ceux où quelqu'un tire ou a un repas noté."""
+    return sorted({jour for _archer, tirs, suivi in lignes for jour in tirs | suivi.repas})
+
+
+def modifier_suivi(
+    conn: sqlite3.Connection,
+    competition_id: str,
+    id_federal: str,
+    *,
+    paye: bool | None = None,
+    repas: dict[date, bool] | None = None,
+    remarque: str | None = None,
+) -> Suivi:
+    """Met à jour seulement ce qui est donné. Permis aussi sur une compétition
+    clôturée : un paiement peut arriver après le concours."""
+    if db.get_competition(conn, competition_id) is None:
+        raise ErreurMetier("Compétition introuvable.")
+    suivi = db.get_suivis(conn, competition_id).get(id_federal, Suivi())
+    if paye is not None:
+        suivi.paye = paye
+    for jour, pris in (repas or {}).items():
+        (suivi.repas.add if pris else suivi.repas.discard)(jour)
+    if remarque is not None:
+        suivi.remarque = remarque.strip()
+    db.definir_suivi(conn, competition_id, id_federal, suivi)
+    return suivi
+
+
 # ------------------------------------------------------------- Score --
 
 
@@ -1151,7 +1240,13 @@ def divisions_possibles(
     if competiteur is None or competition is None:
         return [], None
     choix = db.get_choix_divisions(conn, competition_id).get(id_federal)
-    return divisions_au_choix(competiteur.date_naissance, competition.date_debut), choix
+    possibles = divisions_au_choix(competiteur.date_naissance, competition.date_debut)
+    if competiteur.date_naissance is None and not competition.categories_veteran_actives:
+        avec_veterans = (DivisionAge.VETERAN, DivisionAge.SENIOR)
+        possibles = [division for division in possibles if division not in avec_veterans]
+        if choix in avec_veterans:
+            choix = DivisionAge.ADULT
+    return possibles, choix
 
 
 def choisir_division(
@@ -1173,6 +1268,8 @@ def choisir_division(
     if division is not None and division not in possibles:
         raise ErreurMetier("Cette division n'est pas possible à cet âge.")
     if par_l_archer:
+        if db.get_competiteur(conn, id_federal).date_naissance is None:
+            raise ErreurMetier("Ta date de naissance manque : vois avec l'organisateur.")
         inscriptions = [
             inscription
             for inscription in db.list_inscriptions_by_competiteur(conn, id_federal)
@@ -1628,12 +1725,11 @@ def donnees_outil_fftl(
                     f"{competiteur.prenom} {competiteur.nom} : l'outil FFTL ne connaît pas "
                     f"le style « {competiteur.code_style} »."
                 )
-            division = divisions.get(competiteur.id_federal)
-            if division not in divisions_au_choix(competiteur.date_naissance, date_reference):
-                division = competiteur.categorie_age(
-                    date_reference,
-                    categories_veteran_actives=competition.categories_veteran_actives,
-                )
+            division = competiteur.division(
+                date_reference,
+                categories_veteran_actives=competition.categories_veteran_actives,
+                choix=divisions.get(competiteur.id_federal),
+            )
             scores: list[int | None] = []
             for epreuve in epreuves:
                 inscription = db.get_inscription_par_competiteur_epreuve(

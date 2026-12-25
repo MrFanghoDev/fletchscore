@@ -340,7 +340,7 @@ class EcranConnexions(ctk.CTkFrame):
                 prenom=competiteur.prenom,
                 nom=competiteur.nom,
                 id_federal=competiteur.id_federal,
-                naissance=competiteur.date_naissance,
+                naissance=competiteur.date_naissance or "?",
                 club=nom_club,
             )
             ctk.CTkLabel(ligne, text=texte, anchor="w").grid(row=0, column=0, sticky="ew")

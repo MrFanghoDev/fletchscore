@@ -8,10 +8,11 @@ from openpyxl import Workbook
 
 from fletchscore import services
 from fletchscore.io.import_inscriptions import (
+    _jours_et_repas,
     formater_rapport_inscriptions,
     importer_inscriptions,
 )
-from fletchscore.models import DivisionAge, Sexe
+from fletchscore.models import DivisionAge, Sexe, Suivi
 from fletchscore.services import ErreurMetier
 from fletchscore.storage import db
 
@@ -109,9 +110,8 @@ class TestImportInscriptions(unittest.TestCase):
     def test_lignes_refusees(self):
         cas = {
             "nom manquant": _archer(nom=None),
-            "licence manquant": _archer(licence=None),
             "sexe invalide": _archer(sexe="?"),
-            "date de naissance manquante": _archer(ne=None),
+            "il faut une date de naissance, ou une catégorie": _archer(ne=None),
             "date de naissance invalide": _archer(ne="12/03/85"),
             "date de naissance impossible": _archer(ne=datetime(2026, 5, 1)),
             "arme inconnue": _archer(arme="Barebow"),
@@ -182,6 +182,102 @@ class TestImportInscriptions(unittest.TestCase):
         services.cloturer_competition(self.conn, self.competition.id)
         with self.assertRaisesRegex(ErreurMetier, "clôturée"):
             self._importer(_archer())
+
+    # -------------------------------------------- classeur officiel FFTL --
+
+    _TITRES_FFTL = ["Dossard", "Nom", "Prénom", "Sexe", "Catégorie", "Tir", "N° licence", "Club"]
+    _TITRES_FFTL += ["DIMANCHE", "REPAS DIMANCHE", "PRIX", "PAYER", "", "", "CIBLE"]
+
+    def _importer_fftl(self, *lignes):
+        classeur = Workbook()
+        feuille = classeur.active
+        feuille.title = "Inscriptions"
+        total = [None] * 8 + [270, 264, 534, 88]
+        for ligne in (self._TITRES_FFTL, *lignes, [], total):
+            feuille.append([v if v != "" else None for v in ligne])
+        sortie = BytesIO()
+        classeur.save(sortie)
+        sortie.seek(0)
+        return importer_inscriptions(self.conn, self.competition.id, sortie)
+
+    @staticmethod
+    def _ligne_fftl(nom, licence, code, *, cat="Adult", jour=10, repas=0, paye=None):
+        debut = [1, nom, "Zoé", "Female", cat, "BB-R", licence, "Club Test"]
+        return [*debut, jour, repas, 22, paye, "AFBB-R", code, None]
+
+    def _suivi(self, id_federal):
+        return db.get_suivis(self.conn, self.competition.id).get(id_federal)
+
+    def test_classeur_fftl(self):
+        rapport = self._importer_fftl(
+            self._ligne_fftl("Un", 1, "D R", repas=12, paye=22, cat="Veteran"),
+            self._ligne_fftl("Deux", 2, "SD R2", jour="*", repas="*"),
+            self._ligne_fftl("Trois", 3, "SD SR", jour="*", repas=None),
+            self._ligne_fftl("Quatre", None, "DR", repas=12),
+        )
+        self.assertEqual(rapport.erreurs + rapport.a_verifier, [])
+        self.assertEqual((rapport.fiches_creees, rapport.sans_naissance), (4, 4))
+        self.assertCountEqual(self._inscrits(self.samedi), ["2", "3"])
+        self.assertCountEqual(self._inscrits(self.dimanche), ["1", "2", "3", "SANS-LICENCE-1"])
+        samedi, dimanche = self.samedi.date, self.dimanche.date
+        self.assertEqual(self._suivi("1"), Suivi(paye=True, repas={dimanche}))
+        self.assertEqual(self._suivi("2"), Suivi(repas={samedi, dimanche}))
+        self.assertIsNone(self._suivi("3"))
+        self.assertEqual((rapport.repas[samedi], rapport.repas[dimanche]), (1, 3))
+        texte = formater_rapport_inscriptions(rapport)
+        self.assertIn("Zoé Quatre (SANS-LICENCE-1)", texte)
+        self.assertIn("Paiements notés : 1", texte)
+        codes = services.classement_epreuve(self.conn, self.dimanche.id)
+        self.assertEqual({c: len(li) for c, li in codes.items()}, {"VFBB-R": 1, "AFBB-R": 3})
+
+    def test_lecture_des_codes(self):
+        s, d = "samedi", "dimanche"
+        for code, jours, repas in (
+            ("D R", {d}, {d}),
+            ("DR", {d}, {d}),
+            ("D SR", {d}, set()),
+            ("dsr", {d}, set()),
+            ("S SR", {s}, set()),
+            ("SD R2", {s, d}, {s, d}),
+            ("SD SR", {s, d}, set()),
+            ("DS R2", {s, d}, {s, d}),
+            ("SD", {s, d}, set()),
+        ):
+            with self.subTest(code):
+                self.assertEqual(_jours_et_repas({"code": code}), (jours, repas, []))
+
+    def test_licence_ajoutee_ensuite_dans_la_feuille(self):
+        self._importer_fftl(*[self._ligne_fftl(n, None, "D R") for n in ("Un", "Deux")])
+        rapport = self._importer_fftl(
+            self._ligne_fftl("Un", 71, "D R"), self._ligne_fftl("Deux", None, "D R")
+        )
+        self.assertEqual((rapport.fiches_creees, rapport.deja_inscrits), (0, 2))
+        self.assertCountEqual(self._inscrits(self.dimanche), ["71", "SANS-LICENCE-2"])
+
+    def test_sans_licence_reconnu_par_son_nom(self):
+        self._importer(_archer())
+        rapport = self._importer(_archer(licence=None, dim="x"))
+        self.assertEqual(self._inscrits(self.dimanche), ["1234"])
+        self.assertIn("reconnu par son nom (1234)", rapport.a_verifier[0].message)
+
+    def test_repas_ambigu_signale(self):
+        rapport = self._importer_fftl(
+            self._ligne_fftl("Un", 1, "SD R"), self._ligne_fftl("Deux", 2, "D R")
+        )
+        self.assertIn("repas à préciser", rapport.a_verifier[0].message)
+        self.assertIsNone(self._suivi("1"))
+
+    def test_relancer_n_efface_pas_le_suivi_note_dans_fletchscore(self):
+        ligne = self._ligne_fftl("Un", 1, "D SR"), self._ligne_fftl("Deux", 2, "D SR")
+        self._importer_fftl(*ligne)
+        services.modifier_suivi(self.conn, self.competition.id, "1", paye=True, remarque="ok")
+        self._importer_fftl(*ligne)
+        self.assertEqual(self._suivi("1"), Suivi(paye=True, remarque="ok"))
+
+    def test_repas_de_la_feuille_du_club(self):
+        rapport = self._importer(_archer(dim="x") + [None, None, None, "x"])
+        self.assertEqual(rapport.erreurs + rapport.a_verifier, [])
+        self.assertEqual(self._suivi("1234").repas, {self.dimanche.date})
 
 
 if __name__ == "__main__":

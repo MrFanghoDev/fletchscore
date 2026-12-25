@@ -15,6 +15,7 @@ import customtkinter as ctk
 from fletchscore import services
 from fletchscore.gui.champ_date import ChampDate
 from fletchscore.gui.dialogue_fichier import demander_chemin
+from fletchscore.gui.dialogue_suivi import DialogueSuivi
 from fletchscore.gui.ecriture_fichier import essayer_ecriture, nom_fichier_propose
 from fletchscore.gui.i18n import traduire
 from fletchscore.io.import_inscriptions import (
@@ -605,7 +606,11 @@ class EcranCompetitions(ctk.CTkFrame):
         self.bouton_importer_inscrits = ctk.CTkButton(
             entete, text=self._t("inscrits_import_button"), command=self._importer_inscrits
         )
-        self.bouton_importer_inscrits.grid(row=1, column=0, sticky="w", pady=(5, 0))
+        self.bouton_importer_inscrits.grid(row=1, column=0, sticky="ew", pady=(5, 0))
+        self.bouton_suivi = ctk.CTkButton(
+            entete, text=self._t("suivi_button"), command=self._ouvrir_suivi
+        )
+        self.bouton_suivi.grid(row=2, column=0, sticky="ew", pady=(5, 0))
 
         self.liste_epreuves = ctk.CTkScrollableFrame(colonne, fg_color="transparent")
         self.liste_epreuves.grid(row=1, column=0, sticky="nsew", padx=15)
@@ -709,6 +714,7 @@ class EcranCompetitions(ctk.CTkFrame):
             self.champ_date_epreuve,
             self.menu_bareme,
             self.bouton_importer_inscrits,
+            self.bouton_suivi,
         ):
             widget.configure(state=etat)
 
@@ -728,6 +734,16 @@ class EcranCompetitions(ctk.CTkFrame):
             self._afficher_erreur_epreuve(str(erreur))
             return
         self._afficher_rapport_inscrits(formater_rapport_inscriptions(rapport))
+
+    def _ouvrir_suivi(self) -> None:
+        if self.competition_selectionnee is not None:
+            DialogueSuivi(
+                self,
+                self.conn,
+                self.competition_selectionnee,
+                self.lang,
+                self.winfo_toplevel().config_gui.logo_club,
+            )
 
     def _afficher_rapport_inscrits(self, texte: str) -> None:
         """Fenêtre à part : une ligne par archer refusé, trop long pour la

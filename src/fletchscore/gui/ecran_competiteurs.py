@@ -30,7 +30,7 @@ from fletchscore.io.import_csv import (
     import_clubs,
     import_competiteurs,
 )
-from fletchscore.models import Sexe
+from fletchscore.models import Sexe, licence_provisoire
 from fletchscore.services import ErreurMetier, parser_date
 from fletchscore.storage import db
 
@@ -459,14 +459,16 @@ class EcranCompetiteurs(ctk.CTkFrame):
 
         self.champ_id_federal.delete(0, "end")
         self.champ_id_federal.insert(0, competiteur.id_federal)
-        self.champ_id_federal.configure(state="disabled")  # identifiant non modifiable
+        if not licence_provisoire(competiteur.id_federal):
+            self.champ_id_federal.configure(state="disabled")  # identifiant non modifiable
         self.champ_nom_competiteur.delete(0, "end")
         self.champ_nom_competiteur.insert(0, competiteur.nom)
         self.champ_prenom_competiteur.delete(0, "end")
         self.champ_prenom_competiteur.insert(0, competiteur.prenom)
         self.menu_sexe.set(competiteur.sexe.value)
         self.champ_date_naissance.delete(0, "end")
-        self.champ_date_naissance.insert(0, competiteur.date_naissance.isoformat())
+        if competiteur.date_naissance:
+            self.champ_date_naissance.insert(0, competiteur.date_naissance.isoformat())
         self.champ_licence.delete(0, "end")
         if competiteur.licence_valide_jusqu_au:
             self.champ_licence.insert(0, competiteur.licence_valide_jusqu_au.isoformat())
@@ -514,7 +516,17 @@ class EcranCompetiteurs(ctk.CTkFrame):
         texte_licence = self.champ_licence.get().strip()
 
         try:
-            date_naissance = parser_date(self.champ_date_naissance.get(), "Date de naissance")
+            texte_naissance = self.champ_date_naissance.get().strip()
+            sans_date = (
+                self.competiteur_en_edition is not None
+                and not texte_naissance
+                and db.get_competiteur(self.conn, self.competiteur_en_edition).date_naissance
+                is None
+            )
+            # Vide accepté seulement si elle manquait déjà (classeur FFTL).
+            date_naissance = (
+                None if sans_date else parser_date(texte_naissance, "Date de naissance")
+            )
             licence = (
                 parser_date(texte_licence, "Licence valide jusqu'au") if texte_licence else None
             )
@@ -532,6 +544,12 @@ class EcranCompetiteurs(ctk.CTkFrame):
                     licence_valide_jusqu_au=licence,
                 )
             else:
+                licence_saisie = self.champ_id_federal.get().strip()
+                if licence_saisie != self.competiteur_en_edition:
+                    services.attribuer_licence(
+                        self.conn, self.competiteur_en_edition, licence_saisie
+                    )
+                    self.competiteur_en_edition = licence_saisie
                 services.modifier_competiteur(
                     self.conn,
                     self.competiteur_en_edition,
