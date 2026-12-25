@@ -59,8 +59,9 @@ Choisis « Enregistrer sous », puis un format **CSV**. Si ton tableur propose
 « CSV UTF-8 », prends celui-là. Virgules ou points-virgules, dates en
 ``1995-03-14`` ou en ``14/03/1995`` : FletchScore reconnaît les deux.
 
-Un classeur Excel ou LibreOffice (``.xlsx``, ``.ods``) ne peut pas être importé
-directement.
+Pour ces deux fichiers, un classeur Excel ou LibreOffice (``.xlsx``, ``.ods``)
+ne peut pas être importé directement. Si tu as une feuille d'inscription Excel,
+voir :ref:`importer-inscrits` ci-dessous.
 
 Ce que dit le rapport
 ========================
@@ -73,3 +74,48 @@ Ce que dit le rapport
 
 Les boutons **Exporter** produisent des fichiers séparés par des points-virgules,
 prévus pour un tableur en français. Tu peux les corriger, puis les réimporter.
+
+.. _importer-inscrits:
+
+Importer les inscrits d'un concours depuis Excel
+====================================================
+
+FletchScore lit aussi la feuille d'inscription du club (``.xlsx``), avec un
+archer par ligne. Il crée les fiches manquantes et inscrit chacun aux épreuves
+des jours cochés.
+
+#. Dans l'écran **Compétiteurs**, ajoute les clubs participants.
+#. Dans l'écran **Compétitions**, crée la compétition et ses épreuves, avec la
+   bonne date pour chacune.
+#. Sélectionne la compétition, puis clique sur **Importer les inscrits
+   (Excel)**.
+#. Lis le rapport, corrige la feuille si besoin et relance l'import : les
+   archers déjà inscrits ne le sont pas deux fois.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Colonne
+     - À savoir
+   * - ``Nom``, ``Prenom``, ``n° licence``
+     - Obligatoires
+   * - ``sexe``
+     - ``F``, ``M`` ou ``H``
+   * - ``date de naissance``
+     - Une date Excel ou ``14/03/1995``, avec l'année sur quatre chiffres
+   * - ``ARMES``
+     - Le code (``BB-R``) ou le nom complet (``Barebow Recurve``)
+   * - ``clubs``
+     - Le code ou le nom exact d'un club déjà enregistré. Majuscules et accents
+       ne comptent pas.
+   * - ``Samedi``, ``dimanche``
+     - Une croix ou n'importe quel texte inscrit l'archer à **toutes** les
+       épreuves de ce jour. Vide ou ``non`` : pas inscrit.
+   * - ``categorie``
+     - Facultatif. Sert seulement à partir de 55 ans, pour tirer en Adulte ou en
+       Vétéran, si la compétition distingue ces catégories. Sinon FletchScore se
+       fie à la date de naissance et signale une catégorie impossible.
+
+Les colonnes sont reconnues à leur titre : leur ordre peut changer. Les autres
+(ligne de tir, blasons, repas, règlement...) ne sont pas importées.

@@ -101,6 +101,12 @@ Deux colonnes.
    même règle que pour la modification. Confirmation demandée avant,
    action irréversible.
 
+.. admonition:: Importer les inscrits
+   :class: note
+
+   **Importer les inscrits (Excel)** inscrit d'un coup les archers de la feuille
+   du club à la compétition sélectionnée : voir :ref:`importer-inscrits`.
+
 Compétiteurs
 ===============
 

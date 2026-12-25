@@ -91,6 +91,9 @@ l'autre :
    Onglet Saisie -- liste des inscrit·e·s à gauche, formulaire de score
    final à droite.
 
+Si tu as la feuille d'inscription Excel du club, tu peux inscrire tout le monde
+en une fois : voir :ref:`importer-inscrits`.
+
 Onglet **Saisie des scores** :
 
 1. Choisis l'épreuve dans le menu déroulant en haut

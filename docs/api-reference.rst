@@ -163,6 +163,12 @@ Import / export
          :members:
          :show-inheritance:
 
+   .. tab-item:: Import des inscrits (Excel)
+
+      .. automodule:: fletchscore.io.import_inscriptions
+         :members:
+         :show-inheritance:
+
    .. tab-item:: Export CSV
 
       .. automodule:: fletchscore.io.export.csv

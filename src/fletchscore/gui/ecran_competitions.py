@@ -17,6 +17,10 @@ from fletchscore.gui.champ_date import ChampDate
 from fletchscore.gui.dialogue_fichier import demander_chemin
 from fletchscore.gui.ecriture_fichier import essayer_ecriture, nom_fichier_propose
 from fletchscore.gui.i18n import traduire
+from fletchscore.io.import_inscriptions import (
+    formater_rapport_inscriptions,
+    importer_inscriptions,
+)
 from fletchscore.io.sauvegarde_competition import (
     ErreurSauvegarde,
     exporter_competition,
@@ -589,10 +593,17 @@ class EcranCompetitions(ctk.CTkFrame):
         colonne.grid_columnconfigure(0, weight=1)
         self.colonne_epreuves = colonne
 
+        entete = ctk.CTkFrame(colonne, fg_color="transparent")
+        entete.grid(row=0, column=0, sticky="ew", padx=15, pady=(15, 5))
+        entete.grid_columnconfigure(0, weight=1)
         self.titre_epreuves = ctk.CTkLabel(
-            colonne, text=self._t("epreuves"), font=ctk.CTkFont(size=16, weight="bold")
+            entete, text=self._t("epreuves"), font=ctk.CTkFont(size=16, weight="bold")
         )
-        self.titre_epreuves.grid(row=0, column=0, sticky="w", padx=15, pady=(15, 5))
+        self.titre_epreuves.grid(row=0, column=0, sticky="w")
+        self.bouton_importer_inscrits = ctk.CTkButton(
+            entete, text=self._t("inscrits_import_button"), command=self._importer_inscrits
+        )
+        self.bouton_importer_inscrits.grid(row=1, column=0, sticky="w", pady=(5, 0))
 
         self.liste_epreuves = ctk.CTkScrollableFrame(colonne, fg_color="transparent")
         self.liste_epreuves.grid(row=1, column=0, sticky="nsew", padx=15)
@@ -695,8 +706,38 @@ class EcranCompetitions(ctk.CTkFrame):
             self.champ_nom_epreuve,
             self.champ_date_epreuve,
             self.menu_bareme,
+            self.bouton_importer_inscrits,
         ):
             widget.configure(state=etat)
+
+    def _importer_inscrits(self) -> None:
+        """Inscrit les archers de la feuille d'inscription Excel du club."""
+        if self.competition_selectionnee is None:
+            return
+        self._afficher_erreur_epreuve("")
+        chemin = demander_chemin(self, self._t("inscrits_import_prompt"), "", self.lang)
+        if not chemin:
+            return
+        try:
+            rapport = importer_inscriptions(self.conn, self.competition_selectionnee.id, chemin)
+        except ErreurMetier as erreur:
+            self._afficher_erreur_epreuve(str(erreur))
+            return
+        self._afficher_rapport_inscrits(formater_rapport_inscriptions(rapport))
+
+    def _afficher_rapport_inscrits(self, texte: str) -> None:
+        """Fenêtre à part : une ligne par archer refusé, trop long pour la
+        zone de message de l'écran."""
+        dialogue = ctk.CTkToplevel(self)
+        dialogue.title(self._t("inscrits_import_title"))
+        dialogue.geometry("620x420")
+        dialogue.transient(self)
+        zone = ctk.CTkTextbox(dialogue, wrap="word")
+        zone.pack(fill="both", expand=True, padx=15, pady=(15, 5))
+        zone.insert("1.0", texte)
+        zone.configure(state="disabled")
+        ctk.CTkButton(dialogue, text="OK", command=dialogue.destroy).pack(pady=(5, 15))
+        dialogue.after(50, dialogue.grab_set)
 
     def _selectionner_competition(self, competition: Competition) -> None:
         self.competition_selectionnee = competition

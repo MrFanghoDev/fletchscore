@@ -60,6 +60,10 @@ en compétition live avant d'aller plus loin).
       (pré-rempli IFAA), import `clubs.csv`/`competiteurs.csv` avec
       rapport d'erreurs (jamais de création automatique silencieuse).
       64 tests, tous verts.
+- [x] `io/import_inscriptions.py` -- feuille d'inscription Excel du club :
+      crée les fiches manquantes et inscrit aux épreuves des jours cochés.
+      Colonnes trouvées par leur titre ; mêmes règles que l'import CSV
+      (aucun club ni style créé), relançable sans doublon.
 - [x] `scoring/` -- calcul de score par volée, cas particuliers (flèches
       en trop/manquantes, mauvaise cible), classement par catégorie,
       départage au X. Isolé et testé unitairement en premier, sans GUI ni
