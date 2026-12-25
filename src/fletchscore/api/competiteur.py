@@ -422,6 +422,10 @@ _TEXTES: dict[str, dict[str, str]] = {
         "en": "No registration recorded.",
     },
     "mes_donnees_score_absent": {"fr": "pas encore saisi", "en": "not entered yet"},
+    "mes_donnees_suivi_titre": {"fr": "Repas et paiements", "en": "Meals and payments"},
+    "mes_donnees_paye": {"fr": "payé", "en": "paid"},
+    "mes_donnees_pas_paye": {"fr": "paiement non noté", "en": "payment not recorded"},
+    "mes_donnees_repas": {"fr": "repas", "en": "meals"},
     "mes_donnees_procurations_titre": {"fr": "Procurations", "en": "Proxies"},
     "mes_donnees_aucune_procuration": {
         "fr": "Aucune procuration, ni comme mandataire ni comme mandant.",
@@ -1008,8 +1012,8 @@ def _section_division(
     """Choix de division d'un archer de 55 ans ou plus -- le règlement IFAA
     lui laisse ce choix, tournoi par tournoi."""
     possibles, choix = services.divisions_possibles(conn, id_federal, competition_id)
-    if not possibles:
-        return ""
+    if not possibles or db.get_competiteur(conn, id_federal).date_naissance is None:
+        return ""  # sans date de naissance, c'est à l'organisateur de choisir
     options = "".join(
         f'<option value="{valeur}"{" selected" if valeur == (choix.value if choix else "") else ""}>'
         f"{_t(cle, lang)}</option>"
@@ -1406,13 +1410,16 @@ def page_mes_donnees(
         if c.licence_valide_jusqu_au
         else _t("mes_donnees_non_renseignee", lang)
     )
+    naissance = (
+        c.date_naissance.isoformat() if c.date_naissance else _t("mes_donnees_non_renseignee", lang)
+    )
     bloc_identite = (
         '<div class="section-competition">'
         f"<h2>{_t('mes_donnees_identite_titre', lang)}</h2>"
         "<ul>"
         f"<li><strong>{_t('nom', lang)}</strong> {_echapper(c.prenom)} {_echapper(c.nom)}</li>"
         f"<li><strong>{_t('mes_donnees_id_federal', lang)}</strong> {_echapper(c.id_federal)}</li>"
-        f"<li><strong>{_t('mes_donnees_naissance', lang)}</strong> {c.date_naissance.isoformat()}</li>"
+        f"<li><strong>{_t('mes_donnees_naissance', lang)}</strong> {_echapper(naissance)}</li>"
         f"<li><strong>{_t('club', lang)}</strong> {_echapper(donnees.club_nom)}</li>"
         f"<li><strong>{_t('mes_donnees_style', lang)}</strong> {_echapper(donnees.style_libelle)}</li>"
         f"<li><strong>{_t('mes_donnees_licence', lang)}</strong> {_echapper(licence)}</li>"
@@ -1456,6 +1463,23 @@ def page_mes_donnees(
         )
         lignes_procurations.append(f"<li>{_echapper(texte)}</li>")
 
+    lignes_suivi = ""
+    for nom, suivi in donnees.suivis:
+        details = [_t("mes_donnees_paye" if suivi.paye else "mes_donnees_pas_paye", lang)]
+        if suivi.repas:
+            jours = ", ".join(f"{jour:%d/%m}" for jour in sorted(suivi.repas))
+            details.append(f"{_t('mes_donnees_repas', lang)} {jours}")
+        if suivi.remarque:
+            details.append(suivi.remarque)
+        lignes_suivi += f"<li>{_echapper(nom)} : {_echapper(' -- '.join(details))}</li>"
+    bloc_suivi = (
+        '<div class="section-competition">'
+        f"<h2>{_t('mes_donnees_suivi_titre', lang)}</h2>"
+        f'<ul class="liste-epreuves">{lignes_suivi}</ul></div>'
+        if lignes_suivi
+        else ""
+    )
+
     if not lignes_procurations:
         corps_procurations = f'<p>{_t("mes_donnees_aucune_procuration", lang)}</p>'
     else:
@@ -1472,6 +1496,7 @@ def page_mes_donnees(
         f"<h2>{_t('mes_donnees_inscriptions_titre', lang)}</h2>"
         f"{corps_inscriptions}"
         "</div>"
+        f"{bloc_suivi}"
         '<div class="section-competition">'
         f"<h2>{_t('mes_donnees_procurations_titre', lang)}</h2>"
         f"{corps_procurations}"

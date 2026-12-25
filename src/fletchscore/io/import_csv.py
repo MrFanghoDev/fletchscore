@@ -352,7 +352,7 @@ def exporter_competiteurs_csv(competiteurs: list[Competiteur], destination: str 
                 competiteur.prenom,
                 competiteur.code_club,
                 competiteur.sexe.value,
-                competiteur.date_naissance.isoformat(),
+                competiteur.date_naissance.isoformat() if competiteur.date_naissance else "",
                 competiteur.code_style,
                 licence.isoformat() if licence else "",
             ]

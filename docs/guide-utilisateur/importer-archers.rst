@@ -80,8 +80,8 @@ prévus pour un tableur en français. Tu peux les corriger, puis les réimporter
 Importer les inscrits d'un concours depuis Excel
 ====================================================
 
-FletchScore lit aussi la feuille d'inscription du club (``.xlsx``), avec un
-archer par ligne. Il crée les fiches manquantes et inscrit chacun aux épreuves
+FletchScore lit la feuille d'inscription du club (``.xlsx``) et la feuille
+« Inscriptions » du classeur officiel FFTL, avec un archer par ligne. Il crée les fiches manquantes et inscrit chacun aux épreuves
 des jours cochés.
 
 #. Dans l'écran **Compétiteurs**, ajoute les clubs participants.
@@ -98,13 +98,17 @@ des jours cochés.
 
    * - Colonne
      - À savoir
-   * - ``Nom``, ``Prenom``, ``n° licence``
+   * - ``Nom``, ``Prenom``
      - Obligatoires
+   * - ``n° licence``
+     - Si la case est vide, l'archer reçoit un numéro provisoire
+       (``SANS-LICENCE-1``), listé dans le rapport
    * - ``sexe``
      - ``F``, ``M`` ou ``H``
    * - ``date de naissance``
-     - Une date Excel ou ``14/03/1995``, avec l'année sur quatre chiffres
-   * - ``ARMES``
+     - Une date Excel ou ``14/03/1995``, avec l'année sur quatre chiffres. Sans
+       date, la catégorie est obligatoire.
+   * - ``ARMES`` ou ``Tir``
      - Le code (``BB-R``) ou le nom complet (``Barebow Recurve``)
    * - ``clubs``
      - Le code ou le nom exact d'un club déjà enregistré. Majuscules et accents
@@ -113,9 +117,45 @@ des jours cochés.
      - Une croix ou n'importe quel texte inscrit l'archer à **toutes** les
        épreuves de ce jour. Vide ou ``non`` : pas inscrit.
    * - ``categorie``
-     - Facultatif. Sert seulement à partir de 55 ans, pour tirer en Adulte ou en
-       Vétéran, si la compétition distingue ces catégories. Sinon FletchScore se
-       fie à la date de naissance et signale une catégorie impossible.
+     - Sans date de naissance, c'est elle qui classe l'archer, pour cette
+       compétition. Avec une date, elle sert seulement à partir de 55 ans, pour
+       tirer en Adulte ou en Vétéran, et une catégorie impossible est signalée.
+   * - Codes, sans titre
+     - ``D R`` : dimanche avec repas. ``SD R2`` : samedi et dimanche, deux repas.
+       ``D SR`` : dimanche sans repas. S'ils sont là, ils remplacent les colonnes
+       de jour.
+   * - ``REPAS``
+     - Avec ``S`` et ``D`` dessous, ou ``REPAS DIMANCHE``. Vide, ``0`` ou ``non`` :
+       pas de repas.
+   * - ``PAYER`` ou ``Payé``
+     - Case remplie : payé. Le montant n'est pas gardé.
 
 Les colonnes sont reconnues à leur titre : leur ordre peut changer. Les autres
-(ligne de tir, blasons, repas, règlement...) ne sont pas importées.
+(prix, ligne de tir, blasons...) ne sont pas importées.
+
+Pour que les catégories Vétéran et Senior du classeur soient suivies, coche
+« Classer en Vétéran / Senior » dans la compétition.
+
+.. admonition:: Compléter une licence
+   :class: tip
+
+   Écris le vrai numéro dans la feuille et relance l'import, ou ouvre la fiche
+   de l'archer avec ✏️ et remplace le numéro provisoire. Ses inscriptions et ses
+   scores suivent. Une vraie licence, elle, ne se modifie pas.
+
+.. _repas-et-paiements:
+
+Suivre les repas et les paiements
+====================================
+
+Dans l'écran **Compétitions**, sélectionne la compétition puis clique sur
+**Repas et paiements**. Coche les archers qui ont payé et leurs repas, ajoute une
+remarque si besoin : tout est enregistré au fur et à mesure, même après la
+clôture. Les totaux sont en haut de la fenêtre.
+
+**Liste d'accueil (PDF)** produit la liste à imprimer.
+
+- FletchScore note seulement si le paiement est fait, pas les montants.
+- Relancer l'import ajoute des repas et des paiements, il n'en retire jamais.
+- L'archer voit ces informations, remarque comprise, dans « Mes données ».
+  Personne d'autre ne les voit depuis la page compétiteur.

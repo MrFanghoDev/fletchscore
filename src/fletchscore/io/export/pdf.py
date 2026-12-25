@@ -11,14 +11,14 @@ base ne connaissent que les caractères latin-1 : tout texte passe par
 from __future__ import annotations
 
 import unicodedata
-from datetime import datetime
+from datetime import date, datetime
 from typing import BinaryIO
 
 from fpdf import FPDF
 
 from fletchscore.io.export.entete import EnTeteClassement
 from fletchscore.logo_club import charger_logo
-from fletchscore.models import Competiteur, Epreuve
+from fletchscore.models import Competiteur, Epreuve, Suivi
 from fletchscore.scoring import LigneClassement, LigneClassementGlobal, rang_affiche
 
 _POLICE = "Helvetica"
@@ -321,3 +321,50 @@ def _colonnes(
     if avec_x:
         colonnes.append(("X", 9.0, "C"))
     return colonnes
+
+
+def exporter_liste_accueil_pdf(
+    lignes: list[tuple[Competiteur, set[date], Suivi]],
+    jours: list[date],
+    destination: str | BinaryIO,
+    entete: EnTeteClassement,
+    *,
+    logo: str = "",
+) -> None:
+    """Liste à imprimer pour l'accueil : jours de tir, repas, paiement."""
+    colonnes = [("Archer", 48.0, "L"), ("Club", 40.0, "L"), ("Style", 14.0, "C")]
+    colonnes += [("Tir", 20.0, "C"), ("Repas", 20.0, "C"), ("Payé", 12.0, "C")]
+    colonnes.append(("Remarque", 190.0 - sum(c[1] for c in colonnes), "L"))
+    pdf = _Document(entete, colonnes, logo, False)
+    pdf.add_page()
+
+    def dates(retenus: set[date]) -> str:
+        return " ".join(f"{jour:%d/%m}" for jour in sorted(retenus))
+
+    pdf.categorie(
+        f"Accueil : {len(lignes)} inscrits",
+        [
+            [
+                f"{archer.nom.upper()} {archer.prenom}",
+                entete.noms_clubs.get(archer.code_club, archer.code_club),
+                archer.code_style,
+                dates(jours_tir),
+                dates(suivi.repas),
+                "oui" if suivi.paye else "",
+                suivi.remarque,
+            ]
+            for archer, jours_tir, suivi in lignes
+        ],
+    )
+    totaux = [f"Payé : {sum(suivi.paye for _a, _j, suivi in lignes)} / {len(lignes)}"]
+    for jour in jours:
+        totaux.append(f"Repas du {jour:%d/%m} : {sum(jour in s.repas for _a, _j, s in lignes)}")
+    pdf.set_font(_POLICE, "B", 10)
+    for total in totaux:
+        pdf.ecrire(pdf.epw, 6, total)
+        pdf.ln(6)
+
+    if isinstance(destination, str):
+        pdf.output(destination)
+    else:
+        destination.write(bytes(pdf.output()))

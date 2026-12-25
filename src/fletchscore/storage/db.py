@@ -40,6 +40,7 @@ from fletchscore.models import (
     StatutScore,
     StatutToken,
     Style,
+    Suivi,
     Token,
 )
 from fletchscore.storage import copie_auto
@@ -172,6 +173,15 @@ CREATE TABLE IF NOT EXISTS choix_division (
     competition_id TEXT NOT NULL,
     id_federal TEXT NOT NULL,
     division TEXT NOT NULL,
+    PRIMARY KEY (competition_id, id_federal)
+);
+
+CREATE TABLE IF NOT EXISTS suivi_inscriptions (
+    competition_id TEXT NOT NULL,
+    id_federal TEXT NOT NULL,
+    paye INTEGER NOT NULL DEFAULT 0,
+    repas TEXT NOT NULL DEFAULT '',
+    remarque TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (competition_id, id_federal)
 );
 
@@ -405,6 +415,12 @@ def list_styles(conn: sqlite3.Connection) -> list[Style]:
 # --------------------------------------------------------- Compétiteur --
 
 
+def _date_ou_vide(jour: date | None) -> str:
+    """La colonne ``date_naissance`` est NOT NULL depuis l'origine : une date
+    inconnue y est une chaîne vide, pour ne pas reconstruire la table."""
+    return jour.isoformat() if jour else ""
+
+
 def insert_competiteur(conn: sqlite3.Connection, competiteur: Competiteur) -> None:
     conn.execute(
         """INSERT INTO competiteurs
@@ -417,7 +433,7 @@ def insert_competiteur(conn: sqlite3.Connection, competiteur: Competiteur) -> No
             competiteur.prenom,
             competiteur.code_club,
             competiteur.sexe.value,
-            competiteur.date_naissance.isoformat(),
+            _date_ou_vide(competiteur.date_naissance),
             competiteur.code_style,
             (
                 competiteur.licence_valide_jusqu_au.isoformat()
@@ -436,7 +452,9 @@ def _row_to_competiteur(row: sqlite3.Row) -> Competiteur:
         prenom=row["prenom"],
         code_club=row["code_club"],
         sexe=Sexe(row["sexe"]),
-        date_naissance=date.fromisoformat(row["date_naissance"]),
+        date_naissance=(
+            date.fromisoformat(row["date_naissance"]) if row["date_naissance"] else None
+        ),
         code_style=row["code_style"],
         licence_valide_jusqu_au=(
             date.fromisoformat(row["licence_valide_jusqu_au"])
@@ -487,7 +505,7 @@ def update_competiteur(conn: sqlite3.Connection, competiteur: Competiteur) -> No
             competiteur.prenom,
             competiteur.code_club,
             competiteur.sexe.value,
-            competiteur.date_naissance.isoformat(),
+            _date_ou_vide(competiteur.date_naissance),
             competiteur.code_style,
             (
                 competiteur.licence_valide_jusqu_au.isoformat()
@@ -500,8 +518,40 @@ def update_competiteur(conn: sqlite3.Connection, competiteur: Competiteur) -> No
     conn.commit()
 
 
+_COLONNES_ID_FEDERAL = (
+    ("competiteurs", "id_federal"),
+    ("inscriptions", "id_federal"),
+    ("scores", "propose_par_id_federal"),
+    ("procurations", "id_federal_mandataire"),
+    ("procurations", "id_federal_mandant"),
+    ("tokens", "id_federal"),
+    ("demandes_rattachement", "id_federal"),
+    ("messages", "id_federal"),
+    ("choix_division", "id_federal"),
+    ("suivi_inscriptions", "id_federal"),
+    ("departages", "id_federal"),
+    ("historique_scores", "auteur"),
+)
+
+
+def remplacer_id_federal(conn: sqlite3.Connection, ancien: str, nouveau: str) -> None:
+    """Change l'identifiant partout où il sert de référence, en une seule
+    transaction (voir ``services.attribuer_licence``)."""
+    conn.commit()
+    try:
+        # Les références ne redeviennent cohérentes qu'à la fin.
+        conn.execute("BEGIN")
+        conn.execute("PRAGMA defer_foreign_keys = ON")
+        for table, colonne in _COLONNES_ID_FEDERAL:
+            conn.execute(f"UPDATE {table} SET {colonne} = ? WHERE {colonne} = ?", (nouveau, ancien))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
 def anonymiser_competiteur(
-    conn: sqlite3.Connection, id_federal: str, nom_anonyme: str, date_naissance: date
+    conn: sqlite3.Connection, id_federal: str, nom_anonyme: str, date_naissance: date | None
 ) -> None:
     """Anonymise un compétiteur -- droit à l'effacement RGPD (issue #37).
 
@@ -522,7 +572,7 @@ def anonymiser_competiteur(
         conn.execute(
             """UPDATE competiteurs SET nom = ?, prenom = '', licence_valide_jusqu_au = NULL,
                date_naissance = ? WHERE id_federal = ?""",
-            (nom_anonyme, date_naissance.isoformat(), id_federal),
+            (nom_anonyme, _date_ou_vide(date_naissance), id_federal),
         )
         conn.execute("DELETE FROM tokens WHERE id_federal = ?", (id_federal,))
         conn.execute(
@@ -531,6 +581,7 @@ def anonymiser_competiteur(
         )
         conn.execute("DELETE FROM demandes_rattachement WHERE id_federal = ?", (id_federal,))
         conn.execute("DELETE FROM messages WHERE id_federal = ?", (id_federal,))
+        conn.execute("DELETE FROM suivi_inscriptions WHERE id_federal = ?", (id_federal,))
     except Exception:
         conn.rollback()
         raise
@@ -559,6 +610,7 @@ def supprimer_competiteur(conn: sqlite3.Connection, id_federal: str) -> None:
         conn.execute("DELETE FROM demandes_rattachement WHERE id_federal = ?", (id_federal,))
         conn.execute("DELETE FROM messages WHERE id_federal = ?", (id_federal,))
         conn.execute("DELETE FROM choix_division WHERE id_federal = ?", (id_federal,))
+        conn.execute("DELETE FROM suivi_inscriptions WHERE id_federal = ?", (id_federal,))
         conn.execute("DELETE FROM competiteurs WHERE id_federal = ?", (id_federal,))
     except Exception:
         conn.rollback()
@@ -707,6 +759,7 @@ def supprimer_competition(conn: sqlite3.Connection, competition_id: str) -> None
             (competition_id, competition_id),
         )
         conn.execute("DELETE FROM choix_division WHERE competition_id = ?", (competition_id,))
+        conn.execute("DELETE FROM suivi_inscriptions WHERE competition_id = ?", (competition_id,))
         conn.execute(
             """DELETE FROM inscriptions
                WHERE epreuve_id IN (SELECT id FROM epreuves WHERE competition_id = ?)""",
@@ -1088,6 +1141,42 @@ def get_choix_divisions(conn: sqlite3.Connection, competition_id: str) -> dict[s
     return {ligne["id_federal"]: DivisionAge(ligne["division"]) for ligne in lignes}
 
 
+def _ecrire_suivi(
+    conn: sqlite3.Connection, competition_id: str, id_federal: str, suivi: Suivi
+) -> None:
+    conn.execute(
+        "INSERT OR REPLACE INTO suivi_inscriptions VALUES (?, ?, ?, ?, ?)",
+        (
+            competition_id,
+            id_federal,
+            int(suivi.paye),
+            ",".join(jour.isoformat() for jour in sorted(suivi.repas)),
+            suivi.remarque,
+        ),
+    )
+
+
+def definir_suivi(
+    conn: sqlite3.Connection, competition_id: str, id_federal: str, suivi: Suivi
+) -> None:
+    _ecrire_suivi(conn, competition_id, id_federal, suivi)
+    conn.commit()
+
+
+def get_suivis(conn: sqlite3.Connection, competition_id: str) -> dict[str, Suivi]:
+    lignes = conn.execute(
+        "SELECT * FROM suivi_inscriptions WHERE competition_id = ?", (competition_id,)
+    )
+    return {
+        ligne["id_federal"]: Suivi(
+            paye=bool(ligne["paye"]),
+            repas={date.fromisoformat(jour) for jour in ligne["repas"].split(",") if jour},
+            remarque=ligne["remarque"],
+        )
+        for ligne in lignes
+    }
+
+
 def remplacer_departages(
     conn: sqlite3.Connection, portee: str, ids: list[str], departages: list[Departage]
 ) -> None:
@@ -1447,6 +1536,7 @@ def importer_donnees_competition(
     scores: list[Score],
     divisions: dict[str, str] | None = None,
     departages: list[Departage] | None = None,
+    suivis: dict[str, Suivi] | None = None,
 ) -> None:
     """Écrit en une seule transaction tout ce qu'il faut pour restaurer
     une compétition complète (issue #7) -- voir
@@ -1496,7 +1586,7 @@ def importer_donnees_competition(
                     competiteur.prenom,
                     competiteur.code_club,
                     competiteur.sexe.value,
-                    competiteur.date_naissance.isoformat(),
+                    _date_ou_vide(competiteur.date_naissance),
                     competiteur.code_style,
                     (
                         competiteur.licence_valide_jusqu_au.isoformat()
@@ -1557,6 +1647,8 @@ def importer_donnees_competition(
                 "INSERT INTO choix_division VALUES (?, ?, ?)",
                 (competition.id, id_federal, division),
             )
+        for id_federal, suivi in (suivis or {}).items():
+            _ecrire_suivi(conn, competition.id, id_federal, suivi)
         for d in departages or []:
             conn.execute(
                 "INSERT INTO departages VALUES (?, ?, ?, ?, ?, ?)",

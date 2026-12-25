@@ -40,6 +40,7 @@ from fletchscore.models import (
     Sexe,
     StatutCompetition,
     StatutScore,
+    Suivi,
 )
 from fletchscore.storage import db
 
@@ -162,7 +163,7 @@ def _competiteur_vers_dict(c: Competiteur) -> dict:
         "prenom": c.prenom,
         "code_club": c.code_club,
         "sexe": c.sexe.value,
-        "date_naissance": c.date_naissance.isoformat(),
+        "date_naissance": c.date_naissance.isoformat() if c.date_naissance else None,
         "code_style": c.code_style,
         "licence_valide_jusqu_au": (
             c.licence_valide_jusqu_au.isoformat() if c.licence_valide_jusqu_au else None
@@ -178,7 +179,7 @@ def _dict_vers_competiteur(d: dict) -> Competiteur:
         prenom=d["prenom"],
         code_club=d["code_club"],
         sexe=Sexe(d["sexe"]),
-        date_naissance=date.fromisoformat(d["date_naissance"]),
+        date_naissance=(date.fromisoformat(d["date_naissance"]) if d["date_naissance"] else None),
         code_style=d["code_style"],
         licence_valide_jusqu_au=date.fromisoformat(licence) if licence else None,
     )
@@ -296,6 +297,14 @@ def exporter_competition(
             id_federal: division.value
             for id_federal, division in db.get_choix_divisions(conn, competition_id).items()
         },
+        "suivis": {
+            id_federal: {
+                "paye": suivi.paye,
+                "repas": [jour.isoformat() for jour in sorted(suivi.repas)],
+                "remarque": suivi.remarque,
+            }
+            for id_federal, suivi in db.get_suivis(conn, competition_id).items()
+        },
         "departages": [
             asdict(departage)
             for portee in (competition_id, *(e.id for e in epreuves))
@@ -404,6 +413,14 @@ def _importer(conn: sqlite3.Connection, donnees: dict) -> RapportRestauration:
         scores=scores,
         # Absents des sauvegardes d'avant la v0.5.
         divisions=dict(donnees.get("divisions", {})),
+        suivis={
+            id_federal: Suivi(
+                paye=bool(s["paye"]),
+                repas={date.fromisoformat(jour) for jour in s["repas"]},
+                remarque=s["remarque"],
+            )
+            for id_federal, s in donnees.get("suivis", {}).items()
+        },
         departages=[
             Departage(**{**d, "methode": MethodeDepartage(d["methode"])})
             for d in donnees.get("departages", [])

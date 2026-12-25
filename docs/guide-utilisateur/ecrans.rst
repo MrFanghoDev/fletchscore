@@ -112,7 +112,9 @@ Deux colonnes.
    :class: note
 
    **Importer les inscrits (Excel)** inscrit d'un coup les archers de la feuille
-   du club à la compétition sélectionnée : voir :ref:`importer-inscrits`.
+   du club ou du classeur FFTL à la compétition sélectionnée : voir
+   :ref:`importer-inscrits`. **Repas et paiements** ouvre le suivi de l'accueil :
+   voir :ref:`repas-et-paiements`.
 
 Compétiteurs
 ===============

@@ -48,10 +48,14 @@ def categorie_age(
     return DivisionAge.ADULT
 
 
-def divisions_au_choix(date_naissance: date, date_reference: date) -> list[DivisionAge]:
+def divisions_au_choix(date_naissance: date | None, date_reference: date) -> list[DivisionAge]:
     """Divisions entre lesquelles l'archer peut choisir pour ce tournoi
     (règlement IFAA : le choix lui appartient, et ne l'engage pas pour les
-    suivants). Liste vide avant 55 ans : rien à choisir."""
+    suivants). Liste vide avant 55 ans : rien à choisir.
+
+    Sans date de naissance, l'âge ne dit rien : toutes sont possibles."""
+    if date_naissance is None:
+        return list(DivisionAge)
     plein = categorie_age(date_naissance, date_reference, categories_veteran_actives=True)
     if plein == DivisionAge.SENIOR:
         return [DivisionAge.ADULT, DivisionAge.VETERAN, DivisionAge.SENIOR]
@@ -67,13 +71,31 @@ class Competiteur:
     prenom: str
     code_club: str
     sexe: Sexe
-    date_naissance: date
+    date_naissance: date | None
+    """``None`` si elle n'est pas connue (classeur FFTL, qui ne donne que la
+    catégorie) : la division vient alors du choix fait pour la compétition."""
     code_style: str
     licence_valide_jusqu_au: date | None = None
 
-    def categorie_age(
-        self, date_reference: date, *, categories_veteran_actives: bool = False
+    def division(
+        self,
+        date_reference: date,
+        *,
+        categories_veteran_actives: bool = False,
+        choix: DivisionAge | None = None,
     ) -> DivisionAge:
+        """Division de tir. ``choix`` : celui de l'archer pour ce tournoi
+        (voir :func:`divisions_au_choix`), ignoré s'il n'est pas permis."""
+        if self.date_naissance is None:
+            # Le choix remplace l'âge : il suit donc le réglage de la compétition.
+            if choix is None or (
+                not categories_veteran_actives
+                and choix in (DivisionAge.VETERAN, DivisionAge.SENIOR)
+            ):
+                return DivisionAge.ADULT
+            return choix
+        if choix in divisions_au_choix(self.date_naissance, date_reference):
+            return choix
         return categorie_age(
             self.date_naissance,
             date_reference,
@@ -98,8 +120,6 @@ class Competiteur:
         (Adulte Homme Barebow-Recurve) -- voir la nomenclature officielle
         dans docs/cahier-des-charges/regles-metier.rst. ``division`` : choix
         de l'archer pour ce tournoi (voir :func:`divisions_au_choix`)."""
-        if division not in divisions_au_choix(self.date_naissance, date_reference):
-            division = None  # pas (ou plus) un choix permis à cet âge
         prefixe_age = {
             DivisionAge.CUB: "C",
             DivisionAge.JUNIOR: "J",
@@ -108,9 +128,25 @@ class Competiteur:
             DivisionAge.VETERAN: "V",
             DivisionAge.SENIOR: "S",
         }[
-            division
-            or self.categorie_age(
-                date_reference, categories_veteran_actives=categories_veteran_actives
+            self.division(
+                date_reference,
+                categories_veteran_actives=categories_veteran_actives,
+                choix=division,
             )
         ]
         return f"{prefixe_age}{self.sexe.value}{self.code_style}"
+
+
+_PROVISOIRE = "SANS-LICENCE-"
+
+
+def licence_provisoire(id_federal: str) -> bool:
+    """Numéro inventé par FletchScore, à remplacer par la vraie licence."""
+    return id_federal.startswith(_PROVISOIRE)
+
+
+def nouvelle_licence_provisoire(deja_pris: set[str]) -> str:
+    numero = 1
+    while f"{_PROVISOIRE}{numero}" in deja_pris:
+        numero += 1
+    return f"{_PROVISOIRE}{numero}"

@@ -9,7 +9,13 @@ from fletchscore.models.bareme import (
     Bareme,
 )
 from fletchscore.models.club import Club
-from fletchscore.models.competiteur import Competiteur, categorie_age, divisions_au_choix
+from fletchscore.models.competiteur import (
+    Competiteur,
+    categorie_age,
+    divisions_au_choix,
+    licence_provisoire,
+    nouvelle_licence_provisoire,
+)
 from fletchscore.models.competition import Competition
 from fletchscore.models.competition_template import CompetitionTemplate, CompetitionTemplateEpreuve
 from fletchscore.models.demande_rattachement import DemandeRattachement
@@ -30,6 +36,7 @@ from fletchscore.models.message import Message
 from fletchscore.models.procuration import Procuration
 from fletchscore.models.score import Score
 from fletchscore.models.style import STYLES_IFAA, Style
+from fletchscore.models.suivi import Suivi
 from fletchscore.models.token import Token
 
 __all__ = [
@@ -47,6 +54,8 @@ __all__ = [
     "MethodeDepartage",
     "categorie_age",
     "divisions_au_choix",
+    "licence_provisoire",
+    "nouvelle_licence_provisoire",
     "Competition",
     "CompetitionTemplate",
     "CompetitionTemplateEpreuve",
@@ -66,5 +75,6 @@ __all__ = [
     "Score",
     "STYLES_IFAA",
     "Style",
+    "Suivi",
     "Token",
 ]
